@@ -22,3 +22,27 @@ html, body {
 html::-webkit-scrollbar, body::-webkit-scrollbar {
   display: none;
 }
+
+/* Updated scrolling banner styles */
+@keyframes scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.scrolling-banner {
+  white-space: nowrap;
+  animation: scroll 15s linear infinite;
+}
+
+.scrolling-banner:first-child {
+  animation: scroll 15s linear infinite;
+}
+
+.scrolling-banner:last-child {
+  left: 100%;
+  animation: scroll 15s linear infinite;
+}
