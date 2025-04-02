@@ -82,7 +82,7 @@ export default function Hero() {
         </div>
       </div>
       {/* Infinite Scrolling Banner */}
-      <ScrollingBanner />
+      {/* <ScrollingBanner /> */}
     </section>
   );
 }

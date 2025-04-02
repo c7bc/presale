@@ -4,6 +4,11 @@ import React from "react";
 import Header from "@/components/header";
 import Hero from "@/components/hero";
 import AboutUs from "@/components/AboutUs";
+import TokenPresale from "@/components/TokenPresale";
+import TokenCTA from "@/components/TokenCTA";
+import Tokenomics from "@/components/Tokenomics";
+import VestingInfo from "@/components/VestingInfo";
+import InvestorBenefits from "@/components/InvestorBenefits";
 
 export default function Home() {
   return (
@@ -27,6 +32,11 @@ export default function Home() {
       <Header />
       <Hero />
       <AboutUs />
+      <TokenPresale />
+      <TokenCTA />
+      <Tokenomics />
+      <VestingInfo />
+      <InvestorBenefits />
     </div>
   );
 }

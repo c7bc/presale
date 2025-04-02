@@ -1,6 +1,8 @@
 import React from "react";
 import AbstractBackground from "./AbstractBackground";
 import CTAButton from "./CTAButton";
+import BorderBoxSVG from "./BorderBoxSVG";
+import DecorativeCircleSVG from "./DecorativeCircleSVG";
 
 export default function AboutUs() {
   return (
@@ -8,59 +10,43 @@ export default function AboutUs() {
       {/* Fundo abstrato como componente separado e alinhado à direita */}
       <AbstractBackground className="translate-x-1/4" />
 
+      {/* Left glowing ball - with much larger blur and behind everything */}
+      <div 
+        className="fixed left-[-500px] top-1/2 transform -translate-y-1/2 z-[-1] opacity-15"
+        style={{
+          width: "800px",
+          height: "800px",
+          background: "radial-gradient(circle, rgba(0,77,244,0.6) 0%, rgba(38,221,255,0.3) 40%, rgba(4,34,107,0) 70%)",
+          borderRadius: "50%",
+          filter: "blur(150px)",
+        }}
+      />
+
+      {/* Right glowing ball - positioned at extreme right */}
+      <div 
+        className="fixed right-[-1000px] top-[70%] transform -translate-y-1/2 z-0 opacity-20"
+        style={{
+          width: "1600px",
+          height: "900px",
+          background: "radial-gradient(circle, rgba(38,221,255,0.6) 0%, rgba(0,77,244,0.3) 40%, rgba(4,34,107,0) 70%)",
+          borderRadius: "50%",
+          filter: "blur(100px)",
+        }}
+      />
+
       {/* Container para alinhar elementos na mesma altura */}
       <div className="relative z-10 container mx-auto px-4 pt-[200px]">
         <div className="flex flex-col md:flex-row justify-between items-start">
           <div className="relative box-border w-[500px] h-[580px] bg-[rgba(40,100,151,0.27)] backdrop-blur-[25px] rounded-[50px] border border-white/10 mb-8 md:mb-0">
             {/* SVG com padding interno */}
-            <svg
-              className="absolute top-0 left-0 w-full h-full pointer-events-none"
-              viewBox="0 0 500 580"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <defs>
-                <linearGradient
-                  id="paint0_linear"
-                  x1="142.5"
-                  y1="-178.5"
-                  x2="371.297"
-                  y2="409.906"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop offset="0.303689" stopColor="#004DF4" stopOpacity="1" />
-                  <stop
-                    offset="0.422945"
-                    stopColor="#004DF4"
-                    stopOpacity="0.1"
-                  />
-                  <stop
-                    offset="0.499089"
-                    stopColor="#004DF4"
-                    stopOpacity="0.1"
-                  />
-                  <stop
-                    offset="0.649516"
-                    stopColor="#26DDFF"
-                    stopOpacity="0.1"
-                  />
-                  <stop offset="0.953267" stopColor="#26DDFF" stopOpacity="1" />
-                </linearGradient>
-              </defs>
-              {/* Ajustando para um padding interno de 20px */}
-              <rect
-                x="20"
-                y="20"
-                width="460"
-                height="540"
-                rx="30"
-                ry="30"
-                stroke="url(#paint0_linear)"
-                strokeWidth="3"
-                strokeMiterlimit="10"
-                fill="none"
-              />
-            </svg>
+            <BorderBoxSVG
+              className="absolute top-0 left-0 w-full h-full"
+              padding={20}
+              radius={30}
+              strokeWidth={3}
+              startColor="#004DF4"
+              endColor="#26DDFF"
+            />
 
             {/* Conteúdo do painel */}
             <div className="relative z-10 p-12">
@@ -75,125 +61,18 @@ export default function AboutUs() {
                 {/* Container for circle and decorative SVG elements */}
                 <div className="flex justify-center mb-20">
                   <div className="relative mt-20">
-                    {/* Decorative SVG positioned around the circle */}
-                    <svg
-                      style={{
-                        position: "absolute",
-                        width: "calc(127px * 1.63)",  // Scale relative to circle size
-                        height: "calc(127px * 1.45)", // Scale relative to circle size
-                        top: "43%",
-                        left: "38%",
-                        transform: "translate(-50%, -50%)" // Center on the circle
-                      }}
-                      viewBox="0 0 206 185"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M118.964 19C166.461 19 204.964 58.0297 204.964 106.175C204.964 135.972 190.216 162.278 167.716 178"
-                        stroke="url(#paint0_linear_1_455)"
-                        strokeWidth="2"
-                        strokeMiterlimit="10"
-                      />
-                      <path
-                        d="M171.964 178.303C171.964 175.227 169.544 172.809 166.464 172.809C163.384 172.809 160.964 175.227 160.964 178.303C160.964 181.379 163.384 183.797 166.464 183.797C169.544 184.016 171.964 181.379 171.964 178.303Z"
-                        fill="#2C3D4C"
-                        stroke="url(#paint1_linear_1_455)"
-                        strokeMiterlimit="10"
-                      />
-                      <path
-                        d="M75.4852 180.731C33.7959 156.661 19.437 103.483 43.4139 61.9542C58.253 36.2521 84.2981 21.0355 111.877 18.8761"
-                        stroke="url(#paint2_linear_1_455)"
-                        strokeWidth="2"
-                        strokeMiterlimit="10"
-                      />
-                      <path
-                        d="M106.83 17.7687C105.292 20.4329 106.179 23.7362 108.846 25.2762C111.514 26.8162 114.818 25.9329 116.356 23.2687C117.895 20.6044 117.007 17.3011 114.34 15.7611C111.783 14.0308 108.368 15.1044 106.83 17.7687Z"
-                        fill="#2C3D4C"
-                        stroke="url(#paint3_linear_1_455)"
-                        strokeMiterlimit="10"
-                      />
-                      <defs>
-                        <linearGradient
-                          id="paint0_linear_1_455"
-                          x1="162.238"
-                          y1="-53.7385"
-                          x2="281.742"
-                          y2="123.009"
-                          gradientUnits="userSpaceOnUse"
-                        >
-                          <stop
-                            offset="0.303689"
-                            stopColor="#004DF4"
-                            stopOpacity="0"
-                          />
-                          <stop
-                            offset="0.422945"
-                            stopColor="#004DF4"
-                            stopOpacity="0.4"
-                          />
-                          <stop offset="0.499089" stopColor="#004DF4" />
-                          <stop offset="0.649516" stopColor="#26DDFF" />
-                          <stop
-                            offset="0.953267"
-                            stopColor="#26DDFF"
-                            stopOpacity="0"
-                          />
-                        </linearGradient>
-                        <linearGradient
-                          id="paint1_linear_1_455"
-                          x1="160.03"
-                          y1="178.335"
-                          x2="191.003"
-                          y2="178.733"
-                          gradientUnits="userSpaceOnUse"
-                        >
-                          <stop stopColor="#26BAD8" />
-                          <stop offset="0.803412" stopColor="#1C3D71" />
-                        </linearGradient>
-                        <linearGradient
-                          id="paint2_linear_1_455"
-                          x1="1.27787"
-                          y1="221.544"
-                          x2="-12.1455"
-                          y2="8.30883"
-                          gradientUnits="userSpaceOnUse"
-                        >
-                          <stop
-                            offset="0.303689"
-                            stopColor="#004DF4"
-                            stopOpacity="0"
-                          />
-                          <stop
-                            offset="0.422945"
-                            stopColor="#004DF4"
-                            stopOpacity="0.4"
-                          />
-                          <stop offset="0.674376" stopColor="#004DF4" />
-                          <stop offset="0.89827" stopColor="#0194FE" />
-                        </linearGradient>
-                        <linearGradient
-                          id="paint3_linear_1_455"
-                          x1="191.419"
-                          y1="38.6639"
-                          x2="90.5571"
-                          y2="7.87748"
-                          gradientUnits="userSpaceOnUse"
-                        >
-                          <stop stopColor="#26BAD8" />
-                          <stop offset="0.803412" stopColor="#0194FE" />
-                        </linearGradient>
-                      </defs>
-                    </svg>
-
-                    {/* Center blue circle */}
-                    <div
-                      className="w-[127px] h-[127px] rounded-full opacity-40 relative z-10"
-                      style={{
-                        background:
-                          "radial-gradient(circle, #11639D 0%, rgba(255, 255, 255, 0) 99%)",
-                      }}
-                    ></div>
+                    <DecorativeCircleSVG
+                      circleSize={127}
+                      svgScale={1.63}
+                      topPosition="43%"
+                      leftPosition="38%"
+                      primaryStartColor="#004DF4"
+                      primaryEndColor="#26DDFF"
+                      secondaryStartColor="#26BAD8"
+                      secondaryEndColor="#1C3D71"
+                      circleStartColor="#11639D"
+                      circleEndColor="rgba(255, 255, 255, 0)"
+                    />
                   </div>
                 </div>
 
