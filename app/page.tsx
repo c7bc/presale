@@ -3,6 +3,7 @@
 import React from "react";
 import Header from "@/components/header";
 import Hero from "@/components/hero";
+import AboutUs from "@/components/AboutUs";
 
 export default function Home() {
   return (
@@ -25,6 +26,7 @@ export default function Home() {
 
       <Header />
       <Hero />
+      <AboutUs />
     </div>
   );
 }

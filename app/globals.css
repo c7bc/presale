@@ -43,6 +43,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 }
 
 .scrolling-banner:last-child {
-  left: 100%;
+  left: 95%;
   animation: scroll 15s linear infinite;
 }
