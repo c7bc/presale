@@ -1,7 +1,6 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react";
-import CTAButton from "./CTAButton";
+import { useState, useEffect } from "react";
 
 export default function FAQ() {
   const [searchQuery, setSearchQuery] = useState("");

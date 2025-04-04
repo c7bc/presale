@@ -1,10 +1,10 @@
-"use client"
+"use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import CTAButton from "./CTAButton";
 import BorderedRectangleSVG from "./BorderedRectangleSVG";
 import DecorativeCircleSVG from "./DecorativeCircleSVG";
-import AbstractBackground from "./AbstractBackground";
+import Image from "next/image";
 
 export default function Showcase() {
   // Sample data for the Loan Sharks
@@ -29,7 +29,11 @@ export default function Showcase() {
       id: 3,
       name: "Great White",
       rarity: "Epic",
-      abilities: ["Liquidity Provider", "Governance Power", "Reward Multiplier"],
+      abilities: [
+        "Liquidity Provider",
+        "Governance Power",
+        "Reward Multiplier",
+      ],
       image: "/placeholder.svg?height=400&width=400",
       unlocked: true,
     },
@@ -64,7 +68,6 @@ export default function Showcase() {
 
   return (
     <section className="relative w-full py-20">
-
       {/* Decorative banner */}
       {/* <div className="relative w-full overflow-hidden py-4 mb-12 bg-[rgba(40,100,151,0.27)] backdrop-blur-[25px] border-t border-b border-white/10">
         <div className="flex">
@@ -92,15 +95,16 @@ export default function Showcase() {
             About <span className="text-[#26DDFF]">$SHARK</span> NFTs
           </h2>
           <p className="text-white/70 max-w-3xl mx-auto">
-            Secure your $SHARK NFTs today and position yourself at the forefront of the most thrilling DeFi gaming
-            ecosystem on Solana. Early adopters always reap the greatest rewards.
+            Secure your $SHARK NFTs today and position yourself at the forefront
+            of the most thrilling DeFi gaming ecosystem on Solana. Early
+            adopters always reap the greatest rewards.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-12">
           {/* Left side - Smart contract info */}
           <div className="lg:col-span-4">
-            <div className="relative box-border w-full h-full bg-[rgba(40,100,151,0.27)] backdrop-blur-[25px] rounded-[30px] border border-white/10 p-8">
+            <div className="relative box-border w-full h-full bg-[rgba(40,100,151,0.27)] backdrop-blur-sm rounded-[30px] border border-white/10 p-8">
               <BorderedRectangleSVG
                 className="absolute top-0 left-0 w-full h-full"
                 padding={5}
@@ -111,8 +115,12 @@ export default function Showcase() {
               />
 
               <div className="relative z-10 flex flex-col items-center h-full">
-                <h3 className="text-2xl font-bold text-center text-white mb-1">SMART CONTRACT #1</h3>
-                <p className="text-center text-sm text-[#26DDFF] mb-8">from SolanaNetwork</p>
+                <h3 className="text-2xl font-bold text-center text-white mb-1">
+                  SMART CONTRACT #1
+                </h3>
+                <p className="text-center text-sm text-[#26DDFF] mb-8">
+                  from SolanaNetwork
+                </p>
 
                 {/* Circle with decorative elements */}
                 <div className="relative my-8">
@@ -131,8 +139,9 @@ export default function Showcase() {
                 </div>
 
                 <p className="text-white/80 text-center mb-12 flex-grow">
-                  By joining now, you unlock exclusive earning potential with unparalleled rewards designed to maximize
-                  your gains. The earlier you enter, the greater your advantage.
+                  By joining now, you unlock exclusive earning potential with
+                  unparalleled rewards designed to maximize your gains. The
+                  earlier you enter, the greater your advantage.
                 </p>
 
                 <CTAButton text="BUY $SHARK" className="mx-auto mt-auto" />
@@ -144,45 +153,70 @@ export default function Showcase() {
           <div className="lg:col-span-8">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {sharks.map((shark, index) => (
-                <div 
-                  key={shark.id} 
-                  className="relative transition-all duration-300"
+                <div
+                  key={shark.id}
+                  className="relative will-change-transform"
                   onMouseEnter={() => setHoveredCard(index)}
                   onMouseLeave={() => setHoveredCard(null)}
+                  style={{ contain: "layout paint" }}
                 >
-                  <div className={`relative box-border w-full bg-[rgba(40,100,151,0.27)] backdrop-blur-[25px] rounded-[20px] border border-white/10 overflow-hidden transition-all duration-300 ${hoveredCard === index ? 'transform scale-[1.03] shadow-[0_0_25px_rgba(38,221,255,0.15)]' : ''}`}>
+                  <div
+                    className={`relative box-border w-full bg-[rgba(40,100,151,0.27)] backdrop-blur-sm rounded-[20px] border border-white/10 overflow-hidden transition-transform duration-300 ${
+                      hoveredCard === index
+                        ? "transform scale-[1.03] shadow-[0_0_25px_rgba(38,221,255,0.15)]"
+                        : ""
+                    }`}
+                  >
                     {/* Image with overlay */}
                     <div className="relative aspect-square overflow-hidden">
                       <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[rgba(0,13,28,0.5)] to-[rgba(0,13,28,0.9)] z-10"></div>
-                      
                       {shark.unlocked ? (
-                        <img
+                        <Image
                           src={shark.image}
                           alt={shark.name}
-                          className={`w-full h-full object-cover transition-all duration-500 ${hoveredCard === index ? 'scale-110' : ''}`}
+                          className={`w-full h-full object-cover transition-transform duration-500 ${
+                            hoveredCard === index ? "scale-110" : ""
+                          }`}
+                          loading="lazy"
+                          width={400} // Specify the width
+                          height={400} // Specify the height
                         />
                       ) : (
                         <>
-                          <img
+                          <Image
                             src={shark.image}
                             alt={shark.name}
                             className="w-full h-full object-cover filter blur-sm"
+                            loading="lazy"
+                            width={400} // Specify the width
+                            height={400} // Specify the height
                           />
-                          <div className="absolute inset-0 flex items-center justify-center bg-[rgba(0,13,28,0.7)] backdrop-blur-[5px] z-20">
+                          <div className="absolute inset-0 flex items-center justify-center bg-[rgba(0,13,28,0.7)] backdrop-blur-sm z-20">
                             <div className="text-center">
-                              <svg 
-                                xmlns="http://www.w3.org/2000/svg" 
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
                                 className="h-12 w-12 mx-auto mb-3 text-[#26DDFF]/70"
-                                fill="none" 
-                                viewBox="0 0 24 24" 
-                                stroke="currentColor" 
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
                                 strokeWidth={2}
                               >
-                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <rect
+                                  x="3"
+                                  y="11"
+                                  width="18"
+                                  height="11"
+                                  rx="2"
+                                  ry="2"
+                                ></rect>
                                 <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                               </svg>
-                              <p className="text-[#26DDFF] font-medium">Locked</p>
-                              <p className="text-xs text-white mt-1">Available in presale phase 3</p>
+                              <p className="text-[#26DDFF] font-medium">
+                                Locked
+                              </p>
+                              <p className="text-xs text-white mt-1">
+                                Available in presale phase 3
+                              </p>
                             </div>
                           </div>
                         </>
@@ -195,8 +229,8 @@ export default function Showcase() {
                             shark.rarity === "Legendary"
                               ? "bg-[rgba(255,215,0,0.2)] text-yellow-400 border border-yellow-500/30"
                               : shark.rarity === "Epic"
-                                ? "bg-[rgba(147,112,219,0.2)] text-purple-400 border border-purple-500/30"
-                                : "bg-[rgba(38,221,255,0.2)] text-[#26DDFF] border border-[#26DDFF]/30"
+                              ? "bg-[rgba(147,112,219,0.2)] text-purple-400 border border-purple-500/30"
+                              : "bg-[rgba(38,221,255,0.2)] text-[#26DDFF] border border-[#26DDFF]/30"
                           }`}
                         >
                           {shark.rarity}
@@ -205,7 +239,9 @@ export default function Showcase() {
 
                       {/* Shark Name and Abilities */}
                       <div className="absolute bottom-0 left-0 right-0 p-4 z-20">
-                        <h3 className="text-xl font-bold text-white">{shark.name}</h3>
+                        <h3 className="text-xl font-bold text-white">
+                          {shark.name}
+                        </h3>
                         <div className="flex flex-wrap gap-2 mt-2">
                           {shark.abilities.map((ability, index) => (
                             <span
@@ -224,21 +260,29 @@ export default function Showcase() {
                       <button
                         disabled={!shark.unlocked}
                         className={`w-full py-2 rounded-full text-sm font-medium flex items-center justify-center transition-all duration-300 ${
-                          shark.unlocked 
-                            ? 'text-white bg-gradient-to-r from-[#00C3FD] to-[#0194FE] hover:shadow-[0_0_15px_rgba(38,221,255,0.3)]' 
-                            : 'text-white/50 bg-gray-800/50 cursor-not-allowed'
+                          shark.unlocked
+                            ? "text-white bg-gradient-to-r from-[#00C3FD] to-[#0194FE] hover:shadow-[0_0_15px_rgba(38,221,255,0.3)]"
+                            : "text-white/50 bg-gray-800/50 cursor-not-allowed"
                         }`}
                       >
-                        <svg 
+                        <svg
                           xmlns="http://www.w3.org/2000/svg"
                           className="h-4 w-4 mr-2"
-                          fill="none" 
-                          viewBox="0 0 24 24" 
-                          stroke="currentColor" 
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
                           strokeWidth={2}
                         >
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                          />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                          />
                         </svg>
                         View Details
                       </button>
@@ -251,30 +295,41 @@ export default function Showcase() {
         </div>
 
         {/* Benefits section */}
-        <div className="relative box-border w-full bg-[rgba(40,100,151,0.27)] backdrop-blur-[25px] rounded-[30px] border border-white/10 p-8 mb-12">
-
+        <div className="relative box-border w-full bg-[rgba(40,100,151,0.27)] backdrop-blur-sm rounded-[30px] border border-white/10 p-8 mb-12">
           <div className="relative z-10">
             <h4 className="text-2xl font-bold mb-8 text-center text-white">
-              DON&apos;T WAIT - <span className="text-[#26DDFF]">SECURE YOUR $SHARK NFTs NOW</span>
+              DON&apos;T WAIT -{" "}
+              <span className="text-[#26DDFF]">
+                SECURE YOUR $SHARK NFTs NOW
+              </span>
             </h4>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-[rgba(0,77,244,0.15)] backdrop-blur-[15px] rounded-[20px] border border-white/10 p-5">
-                <h5 className="font-medium text-[#26DDFF] mb-2">Enhanced Yields</h5>
+              <div className="bg-[rgba(0,77,244,0.15)] backdrop-blur-sm rounded-[20px] border border-white/10 p-5">
+                <h5 className="font-medium text-[#26DDFF] mb-2">
+                  Enhanced Yields
+                </h5>
                 <p className="text-sm text-white/80">
-                  Each Shark NFT boosts your staking rewards by 5-25% depending on its rarity level.
+                  Each Shark NFT boosts your staking rewards by 5-25% depending
+                  on its rarity level.
                 </p>
               </div>
-              <div className="bg-[rgba(0,77,244,0.15)] backdrop-blur-[15px] rounded-[20px] border border-white/10 p-5">
-                <h5 className="font-medium text-[#26DDFF] mb-2">Exclusive Access</h5>
+              <div className="bg-[rgba(0,77,244,0.15)] backdrop-blur-sm rounded-[20px] border border-white/10 p-5">
+                <h5 className="font-medium text-[#26DDFF] mb-2">
+                  Exclusive Access
+                </h5>
                 <p className="text-sm text-white/80">
-                  Gain early access to new platform features and special lending pools with higher APYs.
+                  Gain early access to new platform features and special lending
+                  pools with higher APYs.
                 </p>
               </div>
-              <div className="bg-[rgba(0,77,244,0.15)] backdrop-blur-[15px] rounded-[20px] border border-white/10 p-5">
-                <h5 className="font-medium text-[#26DDFF] mb-2">Fee Reduction</h5>
+              <div className="bg-[rgba(0,77,244,0.15)] backdrop-blur-sm rounded-[20px] border border-white/10 p-5">
+                <h5 className="font-medium text-[#26DDFF] mb-2">
+                  Fee Reduction
+                </h5>
                 <p className="text-sm text-white/80">
-                  Holding Shark NFTs reduces platform fees by up to 50% based on the number and rarity of NFTs.
+                  Holding Shark NFTs reduces platform fees by up to 50% based on
+                  the number and rarity of NFTs.
                 </p>
               </div>
             </div>
@@ -286,32 +341,43 @@ export default function Showcase() {
         </div>
       </div>
 
-      {/* Decorative blur glow at bottom */}
+      {/* Decorative blur glow at bottom - reduzido para melhorar performance */}
       <div
-        className="absolute left-1/2 transform -translate-x-1/2 bottom-[-100px] z-[-1]"
+        className="absolute left-1/2 transform -translate-x-1/2 bottom-[-100px] z-[-1] opacity-70"
         style={{
           width: "600px",
           height: "100px",
-          background: "radial-gradient(ellipse at center, rgba(0,148,254,0.2) 0%, rgba(16,38,68,0) 70%)",
+          background:
+            "radial-gradient(ellipse at center, rgba(0,148,254,0.15) 0%, rgba(16,38,68,0) 70%)",
           borderRadius: "50%",
-          filter: "blur(40px)",
+          filter: "blur(30px)",
         }}
       />
 
       <style jsx>{`
         @keyframes marquee {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-100%); }
+          0% {
+            transform: translate3d(0, 0, 0);
+          }
+          100% {
+            transform: translate3d(-100%, 0, 0);
+          }
         }
         @keyframes marquee2 {
-          0% { transform: translateX(100%); }
-          100% { transform: translateX(0); }
+          0% {
+            transform: translate3d(100%, 0, 0);
+          }
+          100% {
+            transform: translate3d(0, 0, 0);
+          }
         }
         .animate-marquee {
           animation: marquee 25s linear infinite;
+          will-change: transform;
         }
         .animate-marquee2 {
           animation: marquee2 25s linear infinite;
+          will-change: transform;
         }
       `}</style>
     </section>

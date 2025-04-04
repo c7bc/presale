@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from "react";
 import CTAButton from "./CTAButton";
 import DecorativeCircleSVG from "./DecorativeCircleSVG";
-import BorderBoxSVG from "./BorderBoxSVG";
-import AbstractBackground from "./AbstractBackground";
 
 export default function TokenPresale() {
   // Contador regressivo
@@ -43,7 +41,7 @@ export default function TokenPresale() {
   }, []);
 
   // Função para renderizar cada unidade de tempo com círculo decorativo
-  const TimeUnit = ({ value, label }) => (
+  const TimeUnit = ({ value, label }: {value: number; label: string}) => (
     <div className="flex flex-col items-center mx-4">
       <div className="relative w-[90px] h-[90px] mb-2">
         <div className="absolute inset-0 flex items-center justify-center">

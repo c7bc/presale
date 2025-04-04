@@ -1,7 +1,6 @@
 "use client"
 
 import React from "react";
-import BorderBoxSVG from "./BorderBoxSVG";
 
 export default function VestingInfo() {
   return (

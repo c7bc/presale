@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 // Reusable NavLink Component
-const NavLink = ({ href = '#', children }) => (
+const NavLink = ({ href = '#', children }: { href: string; children: React.ReactNode }) => (
   <Link href={href}>
     <span className="text-base font-normal text-white/70 hover:text-white transition-colors">
       {children}
@@ -12,7 +12,7 @@ const NavLink = ({ href = '#', children }) => (
 );
 
 // Social Media Icon Component
-const SocialIcon = ({ href = '#', icon, label }) => (
+const SocialIcon = ({ href = '#', icon, label }: { href: string; icon: React.ReactElement, label: string }) => (
   <a 
     href={href} 
     className="group flex flex-col items-center justify-center"

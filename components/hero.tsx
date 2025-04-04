@@ -2,7 +2,6 @@ import React from "react";
 import BackgroundSVG from "./BackgroundSVG";
 import Phone3D from "./Phone3D";
 import CTAButton from "./CTAButton";
-import ScrollingBanner from "./ScrollingBanner";
 
 export default function Hero() {
   return (
@@ -25,7 +24,6 @@ export default function Hero() {
           WebkitBackgroundClip: "text",
           WebkitTextFillColor: "transparent",
           backgroundClip: "text",
-          textFillColor: "transparent",
           left: "calc(-50vw + 50%)",
           zIndex: 0,
           paddingRight: "100px", // Add padding to prevent text cutoff
@@ -45,7 +43,6 @@ export default function Hero() {
           WebkitBackgroundClip: "text",
           WebkitTextFillColor: "transparent",
           backgroundClip: "text",
-          textFillColor: "transparent",
           left: "calc(-50vw + 100%)",
           zIndex: 0,
           paddingRight: "100px", // Add padding to prevent text cutoff
@@ -68,7 +65,7 @@ export default function Hero() {
               JOIN THE FUTURE <br className="hidden md:block" /> OF DEFI GAME
             </h2>
 
-            <div className="w-full max-w-[541px] h-[4px] rounded-[23.5px] shadow-[0px_16px_30px_#003861] bg-gradient-to-r from-[rgba(0,195,253,0.02)] via-[#00C3FD] via-[#0194FE] to-[rgba(1,148,254,0)]"></div>
+            <div className="w-full max-w-[541px] h-[4px] rounded-[23.5px] shadow-[0px_16px_30px_#003861] bg-gradient-to-r from-[rgba(0,195,253,0.02)] via-[#00C3FD] to-[rgba(1,148,254,0)]"></div>
 
             <div className="pt-8">
               <CTAButton text="BUY $SHARK NOW" />

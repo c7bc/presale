@@ -4,7 +4,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 // Reusable Button Component
-const Button = ({ children, gradient = false, className = '', onClick }) => (
+const Button = ({ children, gradient = false, className = '', onClick }: {
+  children: React.ReactNode; 
+  gradient?: boolean; 
+  className?: string; 
+  onClick?: React.MouseEventHandler<HTMLButtonElement>;
+}) => (
   <button
     onClick={onClick}
     className={`px-4 py-2 rounded-[23.5px] font-bold text-white transition-all ${
@@ -18,7 +23,11 @@ const Button = ({ children, gradient = false, className = '', onClick }) => (
 );
 
 // Reusable NavLink Component
-const NavLink = ({ href = '#', active = false, children }) => (
+const NavLink = ({ href = '#', active = false, children }: {
+  href: string; 
+  active?: boolean; 
+  children: React.ReactNode;
+}) => (
   <div className="relative">
     <Link href={href}>
       <span className={`text-base font-normal transition-colors ${active ? 'text-white' : 'text-white/50 hover:text-white/80'}`}>
@@ -53,6 +62,7 @@ export default function Header() {
           <button 
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="text-white p-2"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
           >
             <svg 
               xmlns="http://www.w3.org/2000/svg" 
@@ -60,6 +70,7 @@ export default function Header() {
               viewBox="0 0 24 24" 
               stroke="currentColor" 
               className="w-6 h-6"
+              aria-hidden="true"
             >
               {mobileMenuOpen ? (
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

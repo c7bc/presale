@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useRef, useId } from "react";
-import BorderedRectangleSVG from "./BorderedRectangleSVG";
+import React from "react";
 import DecorativeCircleSVG from "./DecorativeCircleSVG";
 import CTAButton from "./CTAButton";
 import {

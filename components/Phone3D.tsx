@@ -186,7 +186,7 @@ export default function Phone3D() {
                 {/* Details */}
                 <div className="mt-3 text-[10px]">
                   <div className="flex justify-between text-white/70">
-                    <span>You'll receive:</span>
+                    <span>You&lsquo;ll receive:</span>
                     <span className="text-white">{investAmount * 10000} $SHARK</span>
                   </div>
                   <div className="flex justify-between text-white/70 mt-1">

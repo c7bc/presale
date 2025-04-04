@@ -1,5 +1,4 @@
 import React from "react";
-import AbstractBackground from "./AbstractBackground";
 import CTAButton from "./CTAButton";
 import BorderBoxSVG from "./BorderBoxSVG";
 import DecorativeCircleSVG from "./DecorativeCircleSVG";

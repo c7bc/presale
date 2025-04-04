@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Wallet, AlertCircle, Check, Info, Loader2, TrendingUp, Clock, ArrowRight } from "lucide-react";
+import React, { useState } from "react";
+import { Wallet, AlertCircle, Check, Info, Loader2 } from "lucide-react";
 import BorderedRectangleSVG from "./BorderedRectangleSVG";
 
 export default function TokenCTA() {
   // Presale phases data
-  const [phases, setPhases] = useState([
+  const [phases] = useState([
     {
       phase: 1,
       price: "$0.01",
@@ -68,14 +68,14 @@ export default function TokenCTA() {
     }, 2000);
   };
 
-  const handleSliderChange = (event) => {
+  const handleSliderChange = (event: React.ChangeEvent<HTMLInputElement>): void  => {
     const value = parseInt(event.target.value);
     if (!isNaN(value) && value >= 1000 && value <= 1000000) {
       setTokenAmount(value);
     }
   };
 
-  const handleInputChange = (event) => {
+  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>): void  => {
     const value = parseInt(event.target.value);
     if (!isNaN(value) && value >= 0 && value <= 1000000) {
       setTokenAmount(value);

@@ -265,7 +265,7 @@ export default function Roadmap() {
                   Our <span className="text-[#26DDFF]">Vision</span> for the Future
                 </h3>
                 <p className="text-white/70 max-w-2xl mx-auto mt-4">
-                  Beyond our planned roadmap, we're building towards becoming the premier DeFi gaming 
+                  Beyond our planned roadmap, we&lsquo;re building towards becoming the premier DeFi gaming 
                   platform on Solana, with millions of users and a thriving ecosystem.
                 </p>
               </div>
