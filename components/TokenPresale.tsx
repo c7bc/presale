@@ -68,30 +68,6 @@ export default function TokenPresale() {
 
   return (
     <div className="relative w-full min-h-screen py-20">
-        <AbstractBackground className="-translate-x-3/4" />
-      {/* Left glowing ball */}
-      <div 
-        className="fixed left-[-400px] top-1/2 transform -translate-y-1/2 z-[-1] opacity-15"
-        style={{
-          width: "700px",
-          height: "700px",
-          background: "radial-gradient(circle, rgba(0,77,244,0.6) 0%, rgba(38,221,255,0.3) 40%, rgba(4,34,107,0) 70%)",
-          borderRadius: "50%",
-          filter: "blur(150px)",
-        }}
-      />
-
-      {/* Right glowing ball */}
-      <div 
-        className="fixed right-[-1000px] top-[30%] transform -translate-y-1/2 z-0 opacity-20"
-        style={{
-          width: "1600px",
-          height: "900px",
-          background: "radial-gradient(circle, rgba(38,221,255,0.6) 0%, rgba(0,77,244,0.3) 40%, rgba(4,34,107,0) 70%)",
-          borderRadius: "50%",
-          filter: "blur(100px)",
-        }}
-      />
 
       {/* Conteúdo principal */}
       <div className="container mx-auto px-4 relative z-10">
@@ -103,14 +79,6 @@ export default function TokenPresale() {
         {/* Painel de informações com efeito glassmorphism */}
         <div className="max-w-4xl mx-auto">
           <div className="relative box-border w-full bg-[rgba(40,100,151,0.27)] backdrop-blur-[25px] rounded-[30px] border border-white/10 p-8 md:p-12">
-            {/* <BorderBoxSVG
-              className="absolute top-0 left-0 w-full h-full"
-              padding={20}
-              radius={30}
-              strokeWidth={3}
-              startColor="#004DF4"
-              endColor="#26DDFF"
-            /> */}
 
             <div className="relative z-10">
               {/* Preço atual */}

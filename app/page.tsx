@@ -9,6 +9,10 @@ import TokenCTA from "@/components/TokenCTA";
 import Tokenomics from "@/components/Tokenomics";
 import VestingInfo from "@/components/VestingInfo";
 import InvestorBenefits from "@/components/InvestorBenefits";
+import Showcase from "@/components/Showcase";
+import Roadmap from "@/components/Roadmap";
+import FAQ from "@/components/FAQ";
+import Footer from "@/components/Footer";
 
 export default function Home() {
   return (
@@ -37,6 +41,10 @@ export default function Home() {
       <Tokenomics />
       <VestingInfo />
       <InvestorBenefits />
+      <Showcase />
+      <Roadmap />
+      <FAQ />
+      <Footer />
     </div>
   );
 }

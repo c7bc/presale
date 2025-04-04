@@ -7,32 +7,6 @@ import DecorativeCircleSVG from "./DecorativeCircleSVG";
 export default function AboutUs() {
   return (
     <div className="relative w-full min-h-screen">
-      {/* Fundo abstrato como componente separado e alinhado à direita */}
-      <AbstractBackground className="translate-x-1/4" />
-
-      {/* Left glowing ball - with much larger blur and behind everything */}
-      <div 
-        className="fixed left-[-500px] top-1/2 transform -translate-y-1/2 z-[-1] opacity-15"
-        style={{
-          width: "800px",
-          height: "800px",
-          background: "radial-gradient(circle, rgba(0,77,244,0.6) 0%, rgba(38,221,255,0.3) 40%, rgba(4,34,107,0) 70%)",
-          borderRadius: "50%",
-          filter: "blur(150px)",
-        }}
-      />
-
-      {/* Right glowing ball - positioned at extreme right */}
-      <div 
-        className="fixed right-[-1000px] top-[70%] transform -translate-y-1/2 z-0 opacity-20"
-        style={{
-          width: "1600px",
-          height: "900px",
-          background: "radial-gradient(circle, rgba(38,221,255,0.6) 0%, rgba(0,77,244,0.3) 40%, rgba(4,34,107,0) 70%)",
-          borderRadius: "50%",
-          filter: "blur(100px)",
-        }}
-      />
 
       {/* Container para alinhar elementos na mesma altura */}
       <div className="relative z-10 container mx-auto px-4 pt-[200px]">
