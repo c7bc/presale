@@ -141,11 +141,10 @@ export default function Roadmap() {
       {/* Timeline node */}
       <div 
         className={`absolute z-20 left-[15px] md:left-1/2 transform md:-translate-x-1/2
-          w-[30px] h-[30px] rounded-full border-4
+          w-[30px] h-[30px] rounded-full border-4 timeline-node
           ${item.completed ? 'bg-[#26DDFF] border-[#26DDFF]/30' : 
             item.active ? 'bg-[#004DF4] border-[#26DDFF]' : 
             'bg-[#102644] border-[#26DDFF]/20'}`}
-        style={{top: "30px"}}
       >
         {item.completed && (
           <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" viewBox="0 0 20 20" fill="#000">

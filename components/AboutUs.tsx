@@ -8,9 +8,11 @@ export default function AboutUs() {
     <div className="relative w-full min-h-screen">
 
       {/* Container para alinhar elementos na mesma altura */}
-      <div className="relative z-10 container mx-auto px-4 pt-[200px]">
-        <div className="flex flex-col md:flex-row justify-between items-start">
-          <div className="relative box-border w-[500px] h-[580px] bg-[rgba(40,100,151,0.27)] backdrop-blur-[25px] rounded-[50px] border border-white/10 mb-8 md:mb-0">
+      <div className="relative z-10 container mx-auto px-4 pt-[100px] sm:pt-[150px] md:pt-[200px]">
+        <div className="flex flex-col lg:flex-row justify-between items-center lg:items-start gap-8 lg:gap-12">
+          
+          {/* Smart contract card - responsive width */}
+          <div className="relative box-border w-full max-w-[500px] h-[580px] bg-[rgba(40,100,151,0.27)] backdrop-blur-[25px] rounded-[30px] md:rounded-[50px] border border-white/10 mb-8 lg:mb-0">
             {/* SVG com padding interno */}
             <BorderBoxSVG
               className="absolute top-0 left-0 w-full h-full"
@@ -22,8 +24,8 @@ export default function AboutUs() {
             />
 
             {/* Conteúdo do painel */}
-            <div className="relative z-10 p-12">
-              <h2 className="text-4xl md:text-3xl font-semibold text-white mb-4 text-center">
+            <div className="relative z-10 p-6 sm:p-8 md:p-12">
+              <h2 className="text-3xl md:text-4xl font-semibold text-white mt-4 text-center">
                 Smart contract #1
               </h2>
               <div className="text-white/90 text-center">
@@ -31,7 +33,7 @@ export default function AboutUs() {
                   <span className="text-gray-500"> from </span> SolanaNetwork
                 </p>
 
-                {/* Container for circle and decorative SVG elements */}
+                {/* Container for circle and decorative SVG elements - UNCHANGED */}
                 <div className="flex justify-center mb-20">
                   <div className="relative mt-20">
                     <DecorativeCircleSVG
@@ -54,13 +56,13 @@ export default function AboutUs() {
             </div>
           </div>
 
-          {/* Conteúdo da seção About Us - alinhado à direita */}
-          <div className="w-full max-w-xl pr-4 md:pr-8 lg:pr-12">
-            <h2 className="text-4xl md:text-5xl font-bold text-white mb-8 text-left">
+          {/* Conteúdo da seção About Us - responsive padding & width */}
+          <div className="w-full max-w-full lg:max-w-xl px-4 md:px-0">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-6 md:mb-8 text-center lg:text-left">
               ABOUT $SHARK®
             </h2>
-            <div className="text-left">
-              <p className="text-lg text-white/90 mb-6">
+            <div className="text-center lg:text-left">
+              <p className="text-base sm:text-lg text-white/90 mb-6">
                 Secure your $SHARK tokens today and position yourself at the
                 forefront of the most thrilling DeFi gaming ecosystem on Solana.
                 Early adopters always reap the greatest rewards, and this is
@@ -68,7 +70,7 @@ export default function AboutUs() {
                 clock is ticking, and every moment you wait is a missed
                 opportunity.
               </p>
-              <p className="text-lg text-white/90 mb-6">
+              <p className="text-base sm:text-lg text-white/90 mb-6">
                 By joining now, you unlock exclusive earning potential with
                 unparalleled rewards designed to maximize your gains. Our
                 ecosystem is built for players and investors who demand the
@@ -76,7 +78,7 @@ export default function AboutUs() {
                 community of like-minded pioneers. The earlier you enter, the
                 greater your advantage.
               </p>
-              <p className="text-lg text-white/100 mb-6 uppercase font-bold">
+              <p className="text-base sm:text-lg text-white/100 mb-6 uppercase font-bold">
                 <span className="text-[#0194FE]/100">Don&lsquo;t wait - </span>{" "}
                 secure your $SHARK tokens now and take your place in the future
                 of DeFi gaming. The best rewards go to those who act first.

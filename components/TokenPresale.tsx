@@ -91,7 +91,7 @@ export default function TokenPresale() {
               </div>
 
               {/* Contagem regressiva */}
-              <div className="flex justify-center flex-wrap mb-12">
+              <div className="flex justify-center flex-wrap mb-12 gap-8">
                 <TimeUnit value={timeRemaining.days} label="Days" />
                 <TimeUnit value={timeRemaining.hours} label="Hours" />
                 <TimeUnit value={timeRemaining.minutes} label="Minutes" />

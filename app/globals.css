@@ -3,31 +3,22 @@
 :root {
   --background: #000618;
   --foreground: #ffffff;
-};
+}
 
 body {
   font-family: 'Poppins', sans-serif;
   background-color: var(--background);
-  /* Use uma abordagem melhor para lidar com overflow horizontal */
-  max-width: 100vw;
-  margin: 0;
-  padding: 0;
-};
+  overflow-x: hidden; /* Prevent horizontal scrollbar */
+}
 
-/* Melhorar comportamento de scroll */
+/* Hide the scrollbar but allow scrolling if needed */
 html, body {
   overflow-y: auto;
-  /* Apenas ocultar scrollbar mas permitir scroll suave */
   scrollbar-width: none; /* Firefox */
   -ms-overflow-style: none; /* IE and Edge */
-  /* Remover smooth scroll que causa lentidão */
-  /* scroll-behavior: smooth; */
-  
-  /* Adicionar para prevenir comportamentos indesejados de scroll */
-  overscroll-behavior: none;
 }
 
 /* Hide WebKit scrollbar */
 html::-webkit-scrollbar, body::-webkit-scrollbar {
   display: none;
-};
+}

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
 export default function Phone3D() {
   // Initial angles
@@ -12,11 +12,34 @@ export default function Phone3D() {
   const [walletConnected, setWalletConnected] = useState(false);
   // State for investment amount
   const [investAmount, setInvestAmount] = useState(1);
+  // State to detect if on mobile
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Check if device is mobile on component mount
+  useEffect(() => {
+    const checkIfMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    
+    // Initial check
+    checkIfMobile();
+    
+    // Add resize listener
+    window.addEventListener('resize', checkIfMobile);
+    
+    // Cleanup
+    return () => window.removeEventListener('resize', checkIfMobile);
+  }, []);
 
   // Functions for mouse events
   const handleMouseEnter = () => {
-    setAngleY(-5);
-    setAngleX(2);
+    if (isMobile) {
+      setAngleY(0);
+      setAngleX(0);
+    } else {
+      setAngleY(-5);
+      setAngleX(2);
+    }
   };
 
   const handleMouseLeave = () => {
@@ -39,7 +62,7 @@ export default function Phone3D() {
 
   return (
     <div
-      className="relative w-full max-w-[300px] z-10"
+      className="relative w-full max-w-[300px] md:max-w-[330px] lg:max-w-[350px] z-10 ml-auto"
       style={{ perspective: "1000px" }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
@@ -49,7 +72,7 @@ export default function Phone3D() {
 
       {/* Bottom shadow */}
       <div
-        className="absolute -z-10 w-[260px] h-[30px] left-[20px] bottom-[-20px] bg-black opacity-30 rounded-full blur-lg"
+        className="absolute -z-10 w-[260px] h-[30px] left-[20px] bottom-[-20px] bg-black opacity-30 rounded-full blur-lg md:w-[280px] lg:w-[300px]"
         style={{
           transform: `translateX(${-70}px) translateY(${20}px)`,
         }}
