@@ -1,14 +1,30 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
+import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import SharkBackground from "../components/SharkBackground";
+import ClientProviders from "../components/client-providers";
 
 const poppins = Poppins({
   variable: "--font-poppins",
   weight: ['100', '200', '300', '400', '500', '600', '700', '800', '900'],
   subsets: ['latin'],
   display: 'swap',
-})
+});
+
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
+  subsets: ["latin"],
+  display: 'swap',
+  weight: [ '300', '400', '500', '600', '700' ],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+  display: 'swap',
+  weight: [ '100', '200', '300', '400', '500', '600', '700', '800' ],
+});
 
 export const metadata: Metadata = {
   title: "LoanShark",
@@ -22,14 +38,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body
-        className={`${poppins.variable} antialiased relative min-h-screen`}
+        className={`${poppins.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} antialiased relative min-h-screen`}
       >
-        <SharkBackground />
-        <div className="relative z-10">
-          {children}
-        </div>
+        <ClientProviders>
+          <SharkBackground />
+          <div className="relative z-10">
+            {children}
+          </div>
+        </ClientProviders>
       </body>
     </html>
   );

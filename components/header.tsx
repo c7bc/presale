@@ -1,25 +1,15 @@
 "use client";
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useWallet } from "@solana/wallet-adapter-react";
+import dynamic from 'next/dynamic';
+import { useAuth } from '../hooks/useAuth';
 
-// Reusable Button Component
-const Button = ({ children, gradient = false, className = '', onClick }: {
-  children: React.ReactNode; 
-  gradient?: boolean; 
-  className?: string; 
-  onClick?: React.MouseEventHandler<HTMLButtonElement>;
-}) => (
-  <button
-    onClick={onClick}
-    className={`px-4 py-2 rounded-[23.5px] font-bold text-white transition-all ${
-      gradient 
-        ? 'bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2]' 
-        : 'border-2 border-[#0194FE]'
-    } ${className}`}
-  >
-    {children}
-  </button>
+// Dynamically import the wallet button with SSR disabled
+const ClientOnlyWalletButton = dynamic(
+  () => import('./client-only-wallet-button'),
+  { ssr: false }
 );
 
 // Reusable NavLink Component
@@ -39,6 +29,69 @@ const NavLink = ({ href = '#', active = false, children }: {
     )}
   </div>
 );
+
+// Custom wallet button that uses our styling
+const CustomWalletButton = () => {
+  const { wallet, publicKey, disconnect, connect } = useWallet();
+  const { authenticate } = useAuth();
+  const [walletAddress, setWalletAddress] = useState<string>("");
+
+  // Handle wallet connection
+  const handleConnect = async () => {
+    if (publicKey) {
+      disconnect();
+    } else if (wallet) {
+      try {
+        await connect();
+        await authenticate(); // Explicitly authenticate after connect
+      } catch (error) {
+        console.error("Error connecting wallet:", error);
+      }
+    } else {
+      // If no wallet is selected, we need to show the wallet modal
+      document.querySelector('.wallet-adapter-button')?.dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+    }
+  };
+
+  // Format wallet address for display
+  useEffect(() => {
+    if (publicKey) {
+      const address = publicKey.toString();
+      setWalletAddress(`${address.substring(0, 4)}...${address.substring(address.length - 4)}`);
+    } else {
+      setWalletAddress("");
+    }
+  }, [publicKey]);
+
+  return (
+    <div className="relative">
+      <div className="absolute -z-10 w-[140px] h-10 right-5 bottom-[-10px] blur-xl bg-[#0194FE] opacity-40 rounded-full"></div>
+      
+      <button 
+        onClick={handleConnect}
+        className="flex h-12 border-2 border-[#0194FE] rounded-[23.5px] overflow-hidden"
+      >
+        {publicKey ? (
+          <div className="px-4 xl:px-10 flex items-center justify-center">
+            <span className="text-white text-sm xl:text-lg font-bold whitespace-nowrap">{walletAddress}</span>
+          </div>
+        ) : null}
+        <div className="px-3 xl:px-5 flex items-center justify-center rounded-l-4xl bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2]">
+          <span className="text-white text-sm xl:text-lg font-bold whitespace-nowrap">
+            {publicKey ? "Disconnect" : "Connect wallet"}
+          </span>
+        </div>
+      </button>
+      
+      {/* Hidden wallet adapter button for triggering wallet modal */}
+      <div className="hidden">
+        <ClientOnlyWalletButton />
+      </div>
+    </div>
+  );
+};
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -90,17 +143,8 @@ export default function Header() {
         </div>
         
         {/* Connect Wallet Button - Desktop */}
-        <div className="hidden lg:block relative">
-          <div className="absolute -z-10 w-[140px] h-10 right-5 bottom-[-10px] blur-xl bg-[#0194FE] opacity-40 rounded-full"></div>
-          
-          <div className="flex h-12 border-2 border-[#0194FE] rounded-[23.5px] overflow-hidden">
-            <div className="px-4 xl:px-10 flex items-center justify-center">
-              <span className="text-white text-sm xl:text-lg font-bold whitespace-nowrap">Connected</span>
-            </div>
-            <div className="px-3 xl:px-5 flex items-center justify-center rounded-l-4xl bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2]">
-              <span className="text-white text-sm xl:text-lg font-bold whitespace-nowrap">Connect wallet</span>
-            </div>
-          </div>
+        <div className="hidden lg:block">
+          <CustomWalletButton />
         </div>
       </div>
       
@@ -115,12 +159,7 @@ export default function Header() {
             
             {/* Mobile Connect Wallet Button */}
             <div className="mt-4">
-              <div className="relative">
-                <div className="absolute -z-10 w-[140px] h-10 left-5 bottom-[-10px] blur-xl bg-[#0194FE] opacity-40 rounded-full"></div>
-                <Button gradient={true} className="w-full">
-                  Connect Wallet
-                </Button>
-              </div>
+              <CustomWalletButton />
             </div>
           </div>
         </div>
