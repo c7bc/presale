@@ -13,10 +13,11 @@ import Showcase from "@/components/Showcase";
 import Roadmap from "@/components/Roadmap";
 import FAQ from "@/components/FAQ";
 import Footer from "@/components/Footer";
+import SharkBackground from "@/components/SharkBackground";
 
 export default function Home() {
   return (
-    <div className="min-h-screen max-w-7xl mx-auto px-4 relative">
+    <div className="min-h-screen w-full max-w-7xl mx-auto px-3 sm:px-4 relative">
       {/* First blur effect */}
       <div className="absolute w-[593px] h-[652px] left-[-700px] top-[-400px] blur-[100px] rotate-[6.58deg] bg-gradient-to-br from-[#0194FE] to-transparent opacity-40"></div>
 
@@ -32,6 +33,11 @@ export default function Home() {
             "radial-gradient(ellipse at top, rgba(255,255,255,0.8) 30%, transparent 80%)",
         }}
       ></div>
+
+      {/* Add SharkBackground component with z-index to position it behind content */}
+      <div className="fixed inset-0 z-[-1] pointer-events-none">
+        <SharkBackground />
+      </div>
 
       <Header />
       <Hero />

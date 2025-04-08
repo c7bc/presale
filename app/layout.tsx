@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import "./globals.css";
+import SharkBackground from "../components/SharkBackground";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -12,6 +13,7 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   title: "LoanShark",
   description: "LoanShark presale.",
+  viewport: "width=device-width, initial-scale=1.0, maximum-scale=1.0",
 };
 
 export default function RootLayout({
@@ -22,9 +24,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${poppins.variable} antialiased`}
+        className={`${poppins.variable} antialiased relative min-h-screen`}
       >
-        {children}
+        <SharkBackground />
+        <div className="relative z-10">
+          {children}
+        </div>
       </body>
     </html>
   );

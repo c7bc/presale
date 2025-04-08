@@ -198,12 +198,9 @@ export default function Phone3D() {
                   step="0.1" 
                   value={investAmount}
                   onChange={(e) => setInvestAmount(parseFloat(e.target.value))}
-                  className="w-full h-1 bg-[#0a2541] rounded-lg appearance-none cursor-pointer"
-                  style={{
-                    backgroundImage: "linear-gradient(to right, #00C3FD, #0194FE)",
-                    backgroundSize: `${(investAmount/10)*100}% 100%`,
-                    backgroundRepeat: "no-repeat"
-                  }}
+                  title="Investment amount"
+                  placeholder="Investment amount"
+                  className="w-full h-1 bg-[#0a2541] rounded-lg appearance-none cursor-pointer investment-range"
                 />
                 
                 {/* Details */}

@@ -1,0 +1,239 @@
+@use "sass:math";
+
+// Container sem background, apenas para posicionamento
+.container {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+// Estilos para as bolhas - melhorados
+.bubbleContainer {
+  width: 100%;
+  height: 100%;
+  bottom: 0;
+  position: absolute;
+  animation-name: bubblesIn;
+  animation-duration: 2s;
+  animation-iteration-count: 1;
+  animation-timing-function: linear;
+}
+
+@keyframes bubblesIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+// Classes para as bolhas - tamanhos maiores e mais variados
+.bubbleX1 { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.8); transform: translateX(0); animation-name: bubbleX1; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: linear; }
+.bubbleY1 { display: inline-block; position: absolute; z-index: 5000; bottom: 11px; left: 27%; animation-name: bubbleY; animation-duration: 3s; animation-iteration-count: infinite; animation-timing-function: ease-out; transform: translateY(0); opacity: .8; animation-delay: 3s; }
+
+.bubbleX2 { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.7); transform: translateX(0); animation-name: bubbleX2; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: linear; }
+.bubbleY2 { display: inline-block; position: absolute; z-index: 5000; bottom: 45px; left: 48%; animation-name: bubbleY; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-out; transform: translateY(0); opacity: .7; }
+
+.bubbleX3 { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: rgba(255, 255, 255, 0.9); transform: translateX(0); animation-name: bubbleX3; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: linear; }
+.bubbleY3 { display: inline-block; position: absolute; z-index: 5000; bottom: 11px; left: 55%; animation-name: bubbleY; animation-duration: 5s; animation-iteration-count: infinite; animation-timing-function: ease-out; transform: translateY(0); opacity: .9; animation-delay: 3s; }
+
+.bubbleX4 { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.6); transform: translateX(0); animation-name: bubbleX4; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: linear; }
+.bubbleY4 { display: inline-block; position: absolute; z-index: 5000; bottom: 36px; left: 65%; animation-name: bubbleY; animation-duration: 3.5s; animation-iteration-count: infinite; animation-timing-function: ease-out; transform: translateY(0); opacity: .6; animation-delay: 2s; }
+
+.bubbleX5 { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.7); transform: translateX(0); animation-name: bubbleX5; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: linear; }
+.bubbleY5 { display: inline-block; position: absolute; z-index: 5000; bottom: 61px; left: 89%; animation-name: bubbleY; animation-duration: 4.5s; animation-iteration-count: infinite; animation-timing-function: ease-out; transform: translateY(0); opacity: .7; animation-delay: 2s; }
+
+.bubbleX6 { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.5); transform: translateX(0); animation-name: bubbleX6; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: linear; }
+.bubbleY6 { display: inline-block; position: absolute; z-index: 5000; bottom: 6px; left: 82%; animation-name: bubbleY; animation-duration: 5.5s; animation-iteration-count: infinite; animation-timing-function: ease-out; transform: translateY(0); opacity: .5; animation-delay: 1s; }
+
+.bubbleX7 { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.8); transform: translateX(0); animation-name: bubbleX7; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: linear; }
+.bubbleY7 { display: inline-block; position: absolute; z-index: 5000; bottom: 11px; left: 81%; animation-name: bubbleY; animation-duration: 4.2s; animation-iteration-count: infinite; animation-timing-function: ease-out; transform: translateY(0); opacity: .8; animation-delay: 1s; }
+
+.bubbleX8 { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.7); transform: translateX(0); animation-name: bubbleX8; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: linear; }
+.bubbleY8 { display: inline-block; position: absolute; z-index: 5000; bottom: 11px; left: 4%; animation-name: bubbleY; animation-duration: 3.7s; animation-iteration-count: infinite; animation-timing-function: ease-out; transform: translateY(0); opacity: .7; animation-delay: 3s; }
+
+.bubbleX9 { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.6); transform: translateX(0); animation-name: bubbleX9; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: linear; }
+.bubbleY9 { display: inline-block; position: absolute; z-index: 5000; bottom: 63px; left: 55%; animation-name: bubbleY; animation-duration: 4.8s; animation-iteration-count: infinite; animation-timing-function: ease-out; transform: translateY(0); opacity: .6; animation-delay: 2s; }
+
+.bubbleX10 { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.5); transform: translateX(0); animation-name: bubbleX10; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: linear; }
+.bubbleY10 { display: inline-block; position: absolute; z-index: 5000; bottom: 33px; left: 32%; animation-name: bubbleY; animation-duration: 5.2s; animation-iteration-count: infinite; animation-timing-function: ease-out; transform: translateY(0); opacity: .5; animation-delay: 1.5s; }
+
+.bubbleX11 { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.7); transform: translateX(0); animation-name: bubbleX11; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: linear; }
+.bubbleY11 { display: inline-block; position: absolute; z-index: 5000; bottom: 59px; left: 11%; animation-name: bubbleY; animation-duration: 4.3s; animation-iteration-count: infinite; animation-timing-function: ease-out; transform: translateY(0); opacity: .7; animation-delay: 2.5s; }
+
+.bubbleX12 { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.8); transform: translateX(0); animation-name: bubbleX12; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: linear; }
+.bubbleY12 { display: inline-block; position: absolute; z-index: 5000; bottom: 22px; left: 21%; animation-name: bubbleY; animation-duration: 3.8s; animation-iteration-count: infinite; animation-timing-function: ease-out; transform: translateY(0); opacity: .8; animation-delay: 2s; }
+
+.bubbleX13 { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: rgba(255, 255, 255, 0.9); transform: translateX(0); animation-name: bubbleX13; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: linear; }
+.bubbleY13 { display: inline-block; position: absolute; z-index: 5000; bottom: 45px; left: 75%; animation-name: bubbleY; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-out; transform: translateY(0); opacity: .9; animation-delay: 3s; }
+
+.bubbleX14 { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.6); transform: translateX(0); animation-name: bubbleX14; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: linear; }
+.bubbleY14 { display: inline-block; position: absolute; z-index: 5000; bottom: 33px; left: 93%; animation-name: bubbleY; animation-duration: 5s; animation-iteration-count: infinite; animation-timing-function: ease-out; transform: translateY(0); opacity: .6; animation-delay: 2.5s; }
+
+.bubbleX15 { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.7); transform: translateX(0); animation-name: bubbleX15; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: linear; }
+.bubbleY15 { display: inline-block; position: absolute; z-index: 5000; bottom: 11px; left: 39%; animation-name: bubbleY; animation-duration: 3.5s; animation-iteration-count: infinite; animation-timing-function: ease-out; transform: translateY(0); opacity: .7; animation-delay: 1s; }
+
+// Animações de movimento horizontal para as bolhas
+@keyframes bubbleX1 { 0% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(14px); } 60% { transform: translateX(-10px); } 80% { transform: translateX(14px); } 100% { transform: translateX(-10px); } }
+@keyframes bubbleX2 { 0% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(11px); } 60% { transform: translateX(-8px); } 80% { transform: translateX(3px); } 100% { transform: translateX(-8px); } }
+@keyframes bubbleX3 { 0% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-7px); } 80% { transform: translateX(3px); } 100% { transform: translateX(-7px); } }
+@keyframes bubbleX4 { 0% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-9px); } 80% { transform: translateX(12px); } 100% { transform: translateX(-9px); } }
+@keyframes bubbleX5 { 0% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(12px); } 60% { transform: translateX(-10px); } 80% { transform: translateX(1px); } 100% { transform: translateX(-10px); } }
+@keyframes bubbleX6 { 0% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(13px); } 60% { transform: translateX(-8px); } 80% { transform: translateX(12px); } 100% { transform: translateX(-8px); } }
+@keyframes bubbleX7 { 0% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-7px); } 80% { transform: translateX(10px); } 100% { transform: translateX(-7px); } }
+@keyframes bubbleX8 { 0% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-10px); } 80% { transform: translateX(12px); } 100% { transform: translateX(-10px); } }
+@keyframes bubbleX9 { 0% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-9px); } 80% { transform: translateX(13px); } 100% { transform: translateX(-9px); } }
+@keyframes bubbleX10 { 0% { transform: translateX(0); } 20% { transform: translateX(-11px); } 40% { transform: translateX(12px); } 60% { transform: translateX(-11px); } 80% { transform: translateX(4px); } 100% { transform: translateX(-11px); } }
+@keyframes bubbleX11 { 0% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-8px); } 80% { transform: translateX(9px); } 100% { transform: translateX(-8px); } }
+@keyframes bubbleX12 { 0% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-7px); } 80% { transform: translateX(11px); } 100% { transform: translateX(-7px); } }
+@keyframes bubbleX13 { 0% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-10px); } 80% { transform: translateX(5px); } 100% { transform: translateX(-10px); } }
+@keyframes bubbleX14 { 0% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-9px); } 80% { transform: translateX(13px); } 100% { transform: translateX(-9px); } }
+@keyframes bubbleX15 { 0% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(11px); } 60% { transform: translateX(-8px); } 80% { transform: translateX(7px); } 100% { transform: translateX(-8px); } }
+
+// Animação de movimento vertical para as bolhas - agora subindo muito mais alto
+@keyframes bubbleY {
+  0% { transform: translateY(0); opacity: 0.9; }
+  20% { transform: translateY(-100px); opacity: 0.8; }
+  40% { transform: translateY(-200px); opacity: 0.7; }
+  60% { transform: translateY(-300px); opacity: 0.5; }
+  80% { transform: translateY(-400px); opacity: 0.3; }
+  100% { transform: translateY(-500px); opacity: 0; }
+}
+
+/* Comentamos temporariamente os estilos dos tubarões 
+// Estilos para os tubarões
+// Container para tubarões nadando da direita para a esquerda
+.sharkContainerRightToLeft {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  transform: translateX(0);
+  animation-name: sharkTranslateRightToLeft;
+  animation-duration: 20s;
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+  z-index: 7000;
+}
+
+@keyframes sharkTranslateRightToLeft {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+// Container para tubarões nadando da esquerda para a direita
+.sharkContainerLeftToRight {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  transform: translateX(0);
+  animation-name: sharkTranslateLeftToRight;
+  animation-duration: 25s; // Velocidade ligeiramente diferente
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+  z-index: 7000;
+}
+
+@keyframes sharkTranslateLeftToRight {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+
+.sharkPos {
+  position: absolute;
+  z-index: 1000;
+}
+
+.sharkRotate {
+  position: relative;
+  width: 245px;
+  height: 110px;
+  animation-duration: 2s;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+
+  &.size1 {
+    transform: rotate(0) scale(.55);
+    animation-name: sharkMovement1;
+  }
+
+  &.size2 {
+    transform: rotate(0) scale(.45);
+    animation-name: sharkMovement2;
+  }
+
+  &.size3 {
+    transform: rotate(0) scale(.35);
+    animation-name: sharkMovement3;
+  }
+
+  &.size4 {
+    transform: rotate(0) scale(.15);
+    animation-name: sharkMovement4;
+  }
+  
+  // Classe para inverter a direção dos tubarões
+  &.flipped {
+    transform: scaleX(-1);
+    
+    &.size1 {
+      transform: scaleX(-1) rotate(0) scale(.55);
+      animation-name: sharkMovement1Flipped;
+    }
+    
+    &.size2 {
+      transform: scaleX(-1) rotate(0) scale(.45);
+      animation-name: sharkMovement2Flipped;
+    }
+    
+    &.size3 {
+      transform: scaleX(-1) rotate(0) scale(.35);
+      animation-name: sharkMovement3Flipped;
+    }
+    
+    &.size4 {
+      transform: scaleX(-1) rotate(0) scale(.15);
+      animation-name: sharkMovement4Flipped;
+    }
+  }
+}
+
+// Animações para os movimentos dos tubarões
+@keyframes sharkMovement1 {
+  0% { transform: translateY(0) scale(.55); }
+  100% { transform: translateY(-15px) scale(.55); }
+}
+@keyframes sharkMovement2 {
+  0% { transform: translateY(0) scale(.45); }
+  100% { transform: translateY(10px) scale(.45); }
+}
+@keyframes sharkMovement3 {
+  0% { transform: translateY(0) scale(.35); }
+  100% { transform: translateY(-8px) scale(.35); }
+}
+@keyframes sharkMovement4 {
+  0% { transform: translateY(0) scale(.15); }
+  100% { transform: translateY(5px) scale(.15); }
+}
+
+// Animações para os tubarões invertidos
+@keyframes sharkMovement1Flipped {
+  0% { transform: scaleX(-1) translateY(0) scale(.55); }
+  100% { transform: scaleX(-1) translateY(-15px) scale(.55); }
+}
+@keyframes sharkMovement2Flipped {
+  0% { transform: scaleX(-1) translateY(0) scale(.45); }
+  100% { transform: scaleX(-1) translateY(10px) scale(.45); }
+}
+@keyframes sharkMovement3Flipped {
+  0% { transform: scaleX(-1) translateY(0) scale(.35); }
+  100% { transform: scaleX(-1) translateY(-8px) scale(.35); }
+}
+@keyframes sharkMovement4Flipped {
+  0% { transform: scaleX(-1) translateY(0) scale(.15); }
+  100% { transform: scaleX(-1) translateY(5px) scale(.15); }
+}
+
+.sharkImage {
+  filter: drop-shadow(0 0 8px rgba(0, 195, 253, 0.3));
+}
+*/
