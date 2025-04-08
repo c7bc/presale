@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
-import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
+// import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import SharkBackground from "../components/SharkBackground";
 import ClientProviders from "../components/client-providers";
@@ -12,19 +12,19 @@ const poppins = Poppins({
   display: 'swap',
 });
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
-  subsets: ["latin"],
-  display: 'swap',
-  weight: [ '300', '400', '500', '600', '700' ],
-});
+// const spaceGrotesk = Space_Grotesk({
+//   variable: "--font-space-grotesk",
+//   subsets: ["latin"],
+//   display: 'swap',
+//   weight: [ '300', '400', '500', '600', '700' ],
+// });
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  display: 'swap',
-  weight: [ '100', '200', '300', '400', '500', '600', '700', '800' ],
-});
+// const jetbrainsMono = JetBrains_Mono({
+//   variable: "--font-jetbrains-mono",
+//   subsets: ["latin"],
+//   display: 'swap',
+//   weight: [ '100', '200', '300', '400', '500', '600', '700', '800' ],
+// });
 
 export const metadata: Metadata = {
   title: "LoanShark",
@@ -40,7 +40,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${poppins.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} antialiased relative min-h-screen`}
+        className={`${poppins.variable} antialiased relative min-h-screen`}
       >
         <ClientProviders>
           <SharkBackground />

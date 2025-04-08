@@ -24,7 +24,7 @@ html, body {
 }
 
 body {
-  font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+  font-family: var(--font-poppins), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
     "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -33,9 +33,9 @@ body {
   background-color: var(--background);
 }
 
-code, pre, .font-mono {
+/* code, pre, .font-mono {
   font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
-}
+} */
 
 /* Custom scrollbar for webkit browsers (Chrome, Safari, Edge) */
 ::-webkit-scrollbar {
