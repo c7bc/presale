@@ -122,18 +122,26 @@ const CustomWalletButton = () => {
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoLoaded, setLogoLoaded] = useState(false);
   
   return (
     <nav className="py-4 md:py-6 relative z-50">
       <div className="flex items-center justify-between relative">
-        {/* Logo */}
-        <div className="flex items-center">
+        {/* Logo with fixed dimensions and placeholder */}
+        <div className="flex items-center h-[40px] md:h-[50px] w-[120px] md:w-[200px] relative">
+          {/* Logo placeholder to prevent layout shift */}
+          <div 
+            className={`absolute inset-0 bg-[#001428]/30 rounded-md transition-opacity duration-300 ${logoLoaded ? 'opacity-0' : 'opacity-100'}`}
+          ></div>
+          
           <Image 
             src="/img/logo.png" 
             alt="Logo" 
-            width={150}
-            height={150}
-            className="h-auto w-[120px] md:w-[200px]"
+            width={200}
+            height={50}
+            className="h-full w-full object-contain"
+            priority={true}
+            onLoad={() => setLogoLoaded(true)}
           />
         </div>
         
@@ -180,11 +188,11 @@ export default function Header() {
       {mobileMenuOpen && (
         <div className="lg:hidden absolute top-full left-0 right-0 bg-[#001428]/95 backdrop-blur-md z-50 py-5 px-4 mt-2 rounded-lg border border-[#0194FE]/30 shadow-lg">
           <div className="flex flex-col space-y-5">
-          <NavLink active={true} href="/">Presale</NavLink>
-          <NavLink href="#token-cta">Buy $SHARK</NavLink>
-          <NavLink href="#tokenomics">Tokenomics</NavLink>
-          <NavLink href="/whitepaper">Whitepaper</NavLink>
-          <NavLink href="https://lshark.net">Gamefi</NavLink>
+            <NavLink active={true} href="/">Presale</NavLink>
+            <NavLink href="#token-cta">Buy $SHARK</NavLink>
+            <NavLink href="#tokenomics">Tokenomics</NavLink>
+            <NavLink href="/whitepaper">Whitepaper</NavLink>
+            <NavLink href="https://lshark.net">Gamefi</NavLink>
             
             {/* Mobile Connect Wallet Button */}
             <div className="mt-4">
