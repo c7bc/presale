@@ -93,11 +93,11 @@ export default function Footer() {
             <div className="col-span-1">
               <h3 className="text-white text-xl font-bold mb-6">Quick Links</h3>
               <nav className="flex flex-col space-y-4">
-                <NavLink href="/">Home</NavLink>
-                <NavLink href="/about">About</NavLink>
-                <NavLink href="/tokenomics">Tokenomics</NavLink>
-                <NavLink href="/presale">Presale</NavLink>
-                <NavLink href="/faq">FAQ</NavLink>
+              <NavLink href="/">Presale</NavLink>
+          <NavLink href="#token-cta">Buy $SHARK</NavLink>
+          <NavLink href="#tokenomics">Tokenomics</NavLink>
+          <NavLink href="/whitepaper">Whitepaper</NavLink>
+          <NavLink href="https://lshark.net">Gamefi</NavLink>
               </nav>
             </div>
 
@@ -121,7 +121,7 @@ export default function Footer() {
               {/* Social Media */}
               <div className="flex space-x-5">
                 <SocialIcon 
-                  href="#" 
+                  href="https://discord.gg/ZTJ4pxDBs3" 
                   label="Discord"
                   icon={
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" fill="currentColor" viewBox="0 0 24 24">
@@ -131,7 +131,7 @@ export default function Footer() {
                 />
 
                 <SocialIcon 
-                  href="#" 
+                  href="https://x.com/loansharksol" 
                   label="Twitter"
                   icon={
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" fill="currentColor" viewBox="0 0 24 24">
@@ -140,8 +140,18 @@ export default function Footer() {
                   }
                 />
 
+<SocialIcon 
+                  href="https://t.me/loansharksol" 
+                  label="Telegram"
+                  icon={
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+  <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm4.614 7.287l-1.838 8.67c-.128.604-.47.755-.99.47l-2.802-2.064-1.35 1.297c-.15.144-.277.263-.566.263l.198-2.848 5.15-4.65c.225-.203-.05-.316-.347-.112L7.5 12.656l-2.37-.963c-.513-.208-.525-.524.11-.77l9.24-3.56c.428-.16.802.104.734.924z"/>
+</svg>
+                  }
+                />
+
                 <SocialIcon 
-                  href="#" 
+                  href="support@lshark.net" 
                   label="Email"
                   icon={
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" fill="currentColor" viewBox="0 0 24 24">

@@ -20,8 +20,7 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
   const { wallet, publicKey, disconnect, connect, sendTransaction } = useWallet();
   const { authenticate, token } = useAuth();
   const [connected, setConnected] = useState(false);
-  const [, setWalletAddress] = useState("");
-  //   const [walletAddress, setWalletAddress] = useState(""); adicionar walletAddress depois.
+  const [walletAddress, setWalletAddress] = useState("");
 
   // Payment states
   const [paymentCurrency, setPaymentCurrency] = useState("SOL");
@@ -31,46 +30,116 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
 
   // Pricing data - use data from presaleData prop
   const [tokenPrices, setTokenPrices] = useState({
-    SOL: presaleData.tokenPrices?.SOL || 250.75,
-    USDT: presaleData.tokenPrices?.USDT || 1,
-    USDC: presaleData.tokenPrices?.USDC || 1,
-    lastUpdated: presaleData.tokenPrices?.lastUpdated || new Date().toISOString()
+    SOL: presaleData?.tokenPrices?.SOL || 250.75,
+    USDT: presaleData?.tokenPrices?.USDT || 1,
+    USDC: presaleData?.tokenPrices?.USDC || 1,
+    lastUpdated: presaleData?.tokenPrices?.lastUpdated || new Date().toISOString()
   });
-  const currentPrice = presaleData.currentPhase?.token_price || 0.01; // Current token price in USD
+  const currentPrice = presaleData?.currentPhase?.token_price || 0.01; // Current token price in USD
 
   // Token Purchase states
   const [tokenAmount, setTokenAmount] = useState(10000);
   
-  // Local "database" for presale phases
-  const [phases, setPhases] = useState([
-    {
-      phase: 1,
-      price: "$0.01",
-      totalTokens: 40000000,
-      soldTokens: 13200000, // Start with 33% sold
-      status: "active",
-      nextPrice: "$0.10",
-      potentialROI: "10x",
-    },
-    {
-      phase: 2,
-      price: "$0.10",
-      totalTokens: 50000000,
-      soldTokens: 0,
-      status: "upcoming",
-      nextPrice: "$0.50",
-      potentialROI: "5x",
-    },
-    {
-      phase: 3,
-      price: "$0.50",
-      totalTokens: 60000000,
-      soldTokens: 0,
-      status: "upcoming",
-      nextPrice: "$1.00+",
-      potentialROI: "2x+",
-    },
-  ]);
+  // State for presale phases - initialize with data from API if available
+  const [phases, setPhases] = useState(() => {
+    if (presaleData?.allPhases && presaleData.allPhases.length > 0) {
+      return presaleData.allPhases.map(phase => {
+        // Map API data structure to component's expected structure
+        return {
+          phase: phase.phase_number,
+          price: `$${phase.token_price}`,
+          totalTokens: phase.allocation_amount,
+          soldTokens: phase.tokens_sold,
+          status: phase.is_active ? "active" : "upcoming",
+          nextPrice: phase.phase_number < presaleData.allPhases.length 
+            ? `$${presaleData.allPhases[phase.phase_number].token_price}` 
+            : "$1.00+",
+          potentialROI: calculatePotentialROI(phase.token_price),
+          name: phase.name,
+          description: phase.description,
+          id: phase.id
+        };
+      });
+    } else {
+      // Fallback to default phases if no API data
+      return [
+        {
+          phase: 1,
+          price: "$0.01",
+          totalTokens: 40000000,
+          soldTokens: 13200000,
+          status: "active",
+          nextPrice: "$0.10",
+          potentialROI: "10x",
+        },
+        {
+          phase: 2,
+          price: "$0.10",
+          totalTokens: 50000000,
+          soldTokens: 0,
+          status: "upcoming",
+          nextPrice: "$0.50",
+          potentialROI: "5x",
+        },
+        {
+          phase: 3,
+          price: "$0.50",
+          totalTokens: 60000000,
+          soldTokens: 0,
+          status: "upcoming",
+          nextPrice: "$1.00+",
+          potentialROI: "2x+",
+        },
+      ];
+    }
+  });
+
+  // Helper function to calculate potential ROI based on token price
+  function calculatePotentialROI(tokenPrice: number): string {
+    const estimatedLaunchPrice = 0.5; // Estimated price at launch
+    const roi = estimatedLaunchPrice / tokenPrice;
+    
+    if (roi >= 10) return `${Math.floor(roi)}x`;
+    return `${roi.toFixed(1)}x`;
+  }
+
+  // Update phases when presaleData changes
+  useEffect(() => {
+    if (presaleData?.allPhases && presaleData.allPhases.length > 0) {
+      setPhases(presaleData.allPhases.map(phase => {
+        // Find next phase price
+        const nextPhaseIndex = presaleData.allPhases.findIndex(p => p.phase_number === phase.phase_number + 1);
+        const nextPrice = nextPhaseIndex >= 0 
+          ? `$${presaleData.allPhases[nextPhaseIndex].token_price}`
+          : "$1.00+";
+          
+        return {
+          phase: phase.phase_number,
+          price: `$${phase.token_price}`,
+          totalTokens: phase.allocation_amount,
+          soldTokens: phase.tokens_sold,
+          status: phase.is_active ? "active" : phase.tokens_sold >= phase.allocation_amount ? "completed" : "upcoming",
+          nextPrice: nextPrice,
+          potentialROI: calculatePotentialROI(phase.token_price),
+          name: phase.name,
+          description: phase.description,
+          id: phase.id
+        };
+      }));
+    }
+  }, [presaleData]);
+
+  // Update token prices when presaleData changes
+  useEffect(() => {
+    if (presaleData?.tokenPrices) {
+      setTokenPrices({
+        SOL: presaleData.tokenPrices.SOL || tokenPrices.SOL,
+        USDT: presaleData.tokenPrices.USDT || tokenPrices.USDT,
+        USDC: presaleData.tokenPrices.USDC || tokenPrices.USDC,
+        lastUpdated: presaleData.tokenPrices.lastUpdated || tokenPrices.lastUpdated
+      });
+    }
+  }, [presaleData, tokenPrices.SOL, tokenPrices.USDC, tokenPrices.USDT, tokenPrices.lastUpdated]);
 
   // Create a robust connection with fallback
   const createRobustConnection = () => {
@@ -97,8 +166,13 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
 
   const robustConnection = createRobustConnection();
 
-  // Simulate token sales increasing over time
+  // Simulate token sales increasing over time (only if not using real API data)
   useEffect(() => {
+    // Skip simulation if we're using real API data
+    if (presaleData?.allPhases && presaleData.allPhases.length > 0) {
+      return;
+    }
+    
     const incrementSoldTokens = () => {
       setPhases(prevPhases => {
         const updatedPhases = [...prevPhases];
@@ -132,13 +206,16 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
     // Increment every hour in real-world, but every 30 seconds for demo
     const intervalId = setInterval(incrementSoldTokens, 30000);
     
-    // Fetch initial token prices
+    // Fetch initial token prices if not already available from presaleData
     const fetchTokenPrices = async () => {
       try {
-        const response = await fetch('/api/presale/status');
-        if (response.ok) {
-          const data = await response.json();
-          setTokenPrices(data.tokenPrices);
+        // Only fetch if we don't have current data
+        if (!presaleData?.tokenPrices) {
+          const response = await fetch('/api/presale/status');
+          if (response.ok) {
+            const data = await response.json();
+            setTokenPrices(data.tokenPrices);
+          }
         }
       } catch (error) {
         console.error("Failed to fetch token prices:", error);
@@ -148,7 +225,7 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
     fetchTokenPrices();
     
     return () => clearInterval(intervalId);
-  }, []);
+  }, [presaleData]);
 
   // Format wallet address
   useEffect(() => {
@@ -161,6 +238,10 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
       setWalletAddress("");
     }
   }, [publicKey]);
+
+  // Find current active phase
+  const activePhase = phases.find(phase => phase.status === "active");
+  const activePhaseId = activePhase?.id || presaleData?.currentPhase?.id;
 
   // Calculate payment amounts
   const paymentAmount = (() => {
@@ -230,7 +311,8 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
         },
         body: JSON.stringify({ 
           amount: tokenAmount,
-          paymentCurrency: paymentCurrency
+          paymentCurrency: paymentCurrency,
+          phaseId: activePhaseId
         }),
       });
 
@@ -241,8 +323,7 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
 
       // Parse response with transaction data
       const purchaseData = await purchaseResponse.json();
-      const { transaction: base64Transaction } = purchaseData;
-      // const { transaction: base64Transaction, lastValidBlockHeight } = purchaseData; adicionar lastValidBlockHeight depois
+      const { transaction: base64Transaction, lastValidBlockHeight } = purchaseData;
 
       if (!base64Transaction) {
         throw new Error("No transaction received from server");
@@ -306,7 +387,7 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
         const confirmation = await connection.confirmTransaction({
           signature,
           blockhash: transaction.recentBlockhash,
-          lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
+          lastValidBlockHeight: lastValidBlockHeight || latestBlockhash.lastValidBlockHeight,
         }, 'confirmed');
 
         if (confirmation.value.err) {
@@ -319,7 +400,7 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
         const confirmation = await newConnection.confirmTransaction({
           signature,
           blockhash: transaction.recentBlockhash,
-          lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
+          lastValidBlockHeight: lastValidBlockHeight || latestBlockhash.lastValidBlockHeight,
         }, 'confirmed');
 
         if (confirmation.value.err) {
@@ -337,6 +418,7 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
         },
         body: JSON.stringify({
           transactionSignature: signature,
+          phaseId: activePhaseId
         }),
       });
 
@@ -374,6 +456,15 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
         return updatedPhases;
       });
 
+      // Update local storage with new token count (for AboutUs component)
+      try {
+        const currentTokens = Number(localStorage.getItem('userTokens') || '0');
+        const newTotal = currentTokens + tokenAmount;
+        localStorage.setItem('userTokens', newTotal.toString());
+      } catch (error) {
+        console.error("Failed to update local storage token count:", error);
+      }
+
     } catch (error) {
       console.error("[Presale] Error purchasing tokens:", error);
       if (error instanceof Error) {
@@ -384,16 +475,16 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
     } finally {
       setIsProcessing(false);
     }
-  }, [connected, publicKey, token, tokenAmount, paymentCurrency, robustConnection, sendTransaction]);
+  }, [connected, publicKey, token, tokenAmount, paymentCurrency, robustConnection, sendTransaction, activePhaseId]);
 
-  const handleSliderChange = (event: React.ChangeEvent<HTMLInputElement>): void  => {
+  const handleSliderChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
     const value = parseInt(event.target.value);
     if (!isNaN(value) && value >= 1000 && value <= 1000000) {
       setTokenAmount(value);
     }
   };
 
-  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>): void  => {
+  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
     const value = parseInt(event.target.value);
     if (!isNaN(value) && value >= 0 && value <= 1000000) {
       setTokenAmount(value);
@@ -421,7 +512,7 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
   };
 
   return (
-    <div className="relative w-full py-10 md:py-16 lg:py-20">
+    <div id="token-cta-section" className="relative w-full py-10 md:py-16 lg:py-20">
       <div className="container mx-auto px-4 sm:px-6">
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-8 md:mb-12 lg:mb-16 text-center">
           $SHARK TOKEN PRESALE
@@ -451,7 +542,9 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
                   {phases.map((phase) => (
                     <div key={phase.phase} className="space-y-3 md:space-y-4">
                       <div className="flex justify-between items-center">
-                        <h4 className="font-semibold text-lg md:text-xl text-white">Phase {phase.phase}</h4>
+                        <h4 className="font-semibold text-lg md:text-xl text-white">
+                          {phase.name || `Phase ${phase.phase}`}
+                        </h4>
                         <span
                           className={`px-2 md:px-3 py-1 rounded-full text-xs font-medium ${
                             phase.status === "active"
@@ -464,6 +557,10 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
                           {phase.status.charAt(0).toUpperCase() + phase.status.slice(1)}
                         </span>
                       </div>
+
+                      {phase.description && (
+                        <p className="text-xs sm:text-sm text-white/70 mb-1">{phase.description}</p>
+                      )}
 
                       <div className="grid grid-cols-3 gap-2 md:gap-4 mb-3">
                         <div className="bg-[rgba(30,90,140,0.27)] backdrop-blur-[15px] rounded-xl p-2 md:p-3 text-center">
@@ -520,7 +617,9 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
                 <div className="mt-6 md:mt-10 pt-4 md:pt-6 border-t border-white/10">
                   <div className="text-center">
                     <p className="text-xs sm:text-sm text-white/70 mb-1 md:mb-2">Total Allocation for Presale</p>
-                    <p className="text-xl md:text-2xl font-bold text-white">150,000,000 $SHARK</p>
+                    <p className="text-xl md:text-2xl font-bold text-white">
+                      {phases.reduce((sum, phase) => sum + phase.totalTokens, 0).toLocaleString()} $SHARK
+                    </p>
                     <p className="text-xs text-white/50 mt-1">15% of Total Supply</p>
                   </div>
                 </div>

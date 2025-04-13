@@ -5,9 +5,12 @@ export interface PresalePhase {
   id: string;
   phase_number: number;
   name: string;
+  description: string;
   token_price: number;
   start_date: string;
   end_date: string;
+  allocation_amount: number;
+  tokens_sold: number;
   is_active: boolean;
   max_purchase: number;
   min_purchase: number;
@@ -23,7 +26,7 @@ export interface TokenPrices {
 export interface PresaleData {
   isActive: boolean;
   currentPhase: PresalePhase;
-  allPhases?: PresalePhase[];
+  allPhases: PresalePhase[];
   tokenPrices: TokenPrices;
 }
 
@@ -31,21 +34,68 @@ export function usePresaleData() {
   const [presaleData, setPresaleData] = useState<PresaleData>({
     isActive: true,
     currentPhase: {
-      id: "",
+      id: "phase-1",
       phase_number: 1,
-      name: "Early Bird",
+      name: "Teste",
+      description: "Depois me lembra de colocar um estado igual dos dados lá do supabase kk.",
       token_price: 0.01,
-      start_date: "",
-      end_date: "",
+      start_date: new Date().toISOString(),
+      end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      allocation_amount: 40000000,
+      tokens_sold: 13200000,
       is_active: true,
-      max_purchase: 10000,
-      min_purchase: 100
+      max_purchase: 1000000,
+      min_purchase: 1000
     },
+    allPhases: [
+      {
+        id: "phase-1",
+        phase_number: 1,
+        name: "Teste",
+        description: "Depois me lembra de colocar um estado igual dos dados lá do supabase kk.",
+        token_price: 0.01,
+        start_date: new Date().toISOString(),
+        end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        allocation_amount: 40000000,
+        tokens_sold: 13200000,
+        is_active: true,
+        max_purchase: 1000000,
+        min_purchase: 1000
+      },
+      {
+        id: "phase-2",
+        phase_number: 2,
+        name: "Teste 2",
+        description: "Depois me lembra de colocar um estado igual dos dados lá do supabase kk.",
+        token_price: 0.10,
+        start_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        end_date: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString(),
+        allocation_amount: 50000000,
+        tokens_sold: 0,
+        is_active: false,
+        max_purchase: 1000000,
+        min_purchase: 1000
+      },
+      {
+        id: "phase-3",
+        phase_number: 3,
+        name: "Teste 3",
+        description: "Depois me lembra de colocar um estado igual dos dados lá do supabase kk.",
+        token_price: 0.50,
+        start_date: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString(),
+        end_date: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
+        allocation_amount: 60000000,
+        tokens_sold: 0,
+        is_active: false,
+        max_purchase: 1000000,
+        min_purchase: 1000
+      }
+    ],
     tokenPrices: {
       SOL: 250.75,
       USDT: 1,
       USDC: 1,
-      lastUpdated: ""
+      lastUpdated: new Date().toISOString()
     }
   });
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -74,6 +124,8 @@ export function usePresaleData() {
       const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
       setError(errorMessage);
       console.error("Error fetching presale data:", errorMessage);
+      
+      // If there's an error, we'll continue using the default data
     } finally {
       setIsLoading(false);
     }

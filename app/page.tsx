@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Header from "@/components/header";
 import Hero from "@/components/hero";
 import AboutUs from "@/components/AboutUs";
@@ -27,16 +27,33 @@ const WalletProvider = dynamic(
 
 export default function Home() {
   const { presaleData, isLoading, error } = usePresaleData();
+  const [userTokens, setUserTokens] = useState(0);
 
-  // Show loading indicator while data is being fetched (optional)
-  if (isLoading && !presaleData.currentPhase.id) {
-    return (
-      <div className="min-h-screen w-full flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-        <p className="ml-4 text-white">Loading presale data...</p>
-      </div>
-    );
-  }
+  // Fetch user tokens from localStorage or API on client-side
+  useEffect(() => {
+    const fetchUserTokens = async () => {
+      // Try to get from localStorage first
+      const storedTokens = localStorage.getItem('userTokens');
+      
+      if (storedTokens) {
+        setUserTokens(Number(storedTokens));
+      } else {
+        // If we have authentication, we could fetch from API
+        // If the user has connected wallet, we could fetch their token balance
+        try {
+          // For demo purposes, setting a random number
+          // In production, you would fetch this from your API
+          const randomTokens = Math.floor(Math.random() * 100000) + 5000;
+          setUserTokens(randomTokens);
+          localStorage.setItem('userTokens', randomTokens.toString());
+        } catch (error) {
+          console.error("Error fetching user tokens:", error);
+        }
+      }
+    };
+
+    fetchUserTokens();
+  }, []);
 
   // Handle error state (optional)
   if (error) {
@@ -69,7 +86,7 @@ export default function Home() {
 
         <Header />
         <Hero presaleData={presaleData} />
-        <AboutUs />
+        <AboutUs userTokens={userTokens} />
         <TokenPresale presaleData={presaleData} />
         <TokenCTA presaleData={presaleData} />
         <Tokenomics />

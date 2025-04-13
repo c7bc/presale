@@ -5,6 +5,12 @@ import CTAButton from "./CTAButton";
 import { PresaleData } from "@/hooks/usePresaleData";
 
 export default function Hero({ presaleData }: { presaleData: PresaleData }) {
+  const handleScrollToTokenCTA = () => {
+    const tokenCTASection = document.getElementById("token-cta-section");
+    if (tokenCTASection) {
+      tokenCTASection.scrollIntoView({ behavior: "smooth" });
+    }
+  };
   return (
     <section className="relative w-full min-h-[calc(100vh-80px)] py-2 md:py-16">
       
@@ -69,7 +75,9 @@ export default function Hero({ presaleData }: { presaleData: PresaleData }) {
             <div className="w-full max-w-[541px] h-[4px] rounded-[23.5px] shadow-[0px_16px_30px_#003861] bg-gradient-to-r from-[rgba(0,195,253,0.02)] via-[#00C3FD] to-[rgba(1,148,254,0)]"></div>
 
             <div className="pt-4 md:pt-8">
-              <CTAButton text="BUY $SHARK NOW" />
+              <CTAButton text="BUY $SHARK NOW"
+              onClick={handleScrollToTokenCTA}
+              />
             </div>
           </div>
 

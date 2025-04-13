@@ -56,6 +56,13 @@ export default function InvestorBenefits() {
     },
   ];
 
+  const handleScrollToTokenCTA = () => {
+    const tokenCTASection = document.getElementById("token-cta-section");
+    if (tokenCTASection) {
+      tokenCTASection.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
   return (
     <section className="relative w-full py-10 md:py-20">
       {/* Background glow effects */}
@@ -237,16 +244,18 @@ export default function InvestorBenefits() {
             </div>
 
             <div className="mt-8 md:mt-12 flex justify-center">
-              <CTAButton text="BUY $SHARK NOW" />
+              <CTAButton text="BUY $SHARK NOW" 
+              onClick={handleScrollToTokenCTA}
+              />
             </div>
           </div>
         </div>
 
-        {/* Exclusive Presale Bonus Tiers */}
+        {/* Exclusive Presale Bonus Tiers - Updated with new NFT tiers */}
         <div className="relative box-border w-full bg-[rgba(40,100,151,0.27)] backdrop-blur-[25px] rounded-2xl md:rounded-[30px] border border-white/10 p-4 md:p-8">
           <div className="relative z-10">
             <h4 className="text-xl md:text-2xl font-bold mb-6 md:mb-8 text-center text-white">
-              Exclusive Presale Bonus Tiers
+              Exclusive Presale NFT Rewards
             </h4>
 
             <div className="overflow-x-auto">
@@ -257,57 +266,49 @@ export default function InvestorBenefits() {
                       Purchase Amount
                     </th>
                     <th className="px-3 md:px-6 py-3 md:py-4 text-left text-xs md:text-sm font-medium text-white/80">
-                      Bonus Tokens
-                    </th>
-                    <th className="px-3 md:px-6 py-3 md:py-4 text-left text-xs md:text-sm font-medium text-white/80">
                       NFT Reward
-                    </th>
-                    <th className="px-3 md:px-6 py-3 md:py-4 text-left text-xs md:text-sm font-medium text-white/80">
-                      Staking Boost
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr className="border-b border-white/5">
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm font-medium text-white">
-                      $500 - $2,499
+                      $250 - $499
                     </td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-[#26DDFF]">+5%</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">Bronze NFT</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-[#26DDFF]">
-                      +10% APY
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">
+                      Common Johnny
                     </td>
                   </tr>
                   <tr className="border-b border-white/5 bg-[rgba(16,38,68,0.3)] backdrop-blur-sm">
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm font-medium text-white">
-                      $2,500 - $9,999
+                      $500 - $999
                     </td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-[#26DDFF]">+10%</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">Silver NFT</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-[#26DDFF]">
-                      +20% APY
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">
+                      Uncommon
                     </td>
                   </tr>
                   <tr className="border-b border-white/5">
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm font-medium text-white">
-                      $10,000 - $49,999
+                      $1,000 - $4,999
                     </td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-[#26DDFF]">+15%</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">Gold NFT</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-[#26DDFF]">
-                      +35% APY
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">
+                      Rare Don Finucch
+                    </td>
+                  </tr>
+                  <tr className="border-b border-white/5 bg-[rgba(16,38,68,0.3)] backdrop-blur-sm">
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm font-medium text-white">
+                      $5,000 - $9,999
+                    </td>
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">
+                      Epic Leonardo DiShark
                     </td>
                   </tr>
                   <tr className="bg-[rgba(16,38,68,0.3)] backdrop-blur-sm border-l-2 border-[#00C3FD]">
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm font-medium text-white">
-                      $50,000+
+                      $10,000+
                     </td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-[#26DDFF]">+25%</td>
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">
-                      Diamond NFT
-                    </td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-[#26DDFF]">
-                      +50% APY
+                      Legendary Fresh
                     </td>
                   </tr>
                 </tbody>
@@ -316,9 +317,8 @@ export default function InvestorBenefits() {
 
             <div className="mt-8 md:mt-12 text-center">
               <p className="text-xs md:text-sm text-white/80 max-w-3xl mx-auto">
-                Earn additional benefits by participating in the presale with
-                higher investment amounts. All bonus tokens are subject to the
-                same vesting schedule as the regular allocation.
+                Earn exclusive NFTs by participating in the presale with
+                higher investment amounts. These NFTs provide special benefits within the LoanShark ecosystem.
               </p>
             </div>
           </div>

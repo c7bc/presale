@@ -1,12 +1,31 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import CTAButton from "./CTAButton";
 import BorderBoxSVG from "./BorderBoxSVG";
 import DecorativeCircleSVG from "./DecorativeCircleSVG";
+import Image from "next/image";
 
-export default function AboutUs() {
+interface AboutUsProps {
+  userTokens?: number; // The number of tokens the user has purchased
+}
+
+export default function AboutUs({ userTokens = 0 }: AboutUsProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const handleScrollToTokenCTA = () => {
+    const tokenCTASection = document.getElementById("token-cta-section");
+    if (tokenCTASection) {
+      tokenCTASection.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
+  const formattedTokens = userTokens.toLocaleString();
+
   return (
     <div className="relative w-full min-h-screen">
-
       {/* Container para alinhar elementos na mesma altura */}
       <div className="relative z-10 container mx-auto px-4 pt-[100px] sm:pt-[150px] md:pt-[200px]">
         <div className="flex flex-col lg:flex-row justify-between items-center lg:items-start gap-8 lg:gap-12">
@@ -26,14 +45,15 @@ export default function AboutUs() {
             {/* Conteúdo do painel */}
             <div className="relative z-10 p-6 sm:p-8 md:p-12">
               <h2 className="text-3xl md:text-4xl font-semibold text-white mt-4 text-center">
-                Smart contract #1
+                Your $SHARK Tokens
               </h2>
               <div className="text-white/90 text-center">
                 <p className="mb-6 font-bold text-lg">
-                  <span className="text-gray-500"> from </span> SolanaNetwork
+                  <span className="text-gray-500"> total owned: </span> 
+                  <span className="text-[#26DDFF]">{formattedTokens}</span>
                 </p>
 
-                {/* Container for circle and decorative SVG elements - UNCHANGED */}
+                {/* Container for circle and decorative SVG elements */}
                 <div className="flex justify-center mb-20">
                   <div className="relative mt-20">
                     <DecorativeCircleSVG
@@ -48,10 +68,33 @@ export default function AboutUs() {
                       circleStartColor="#11639D"
                       circleEndColor="rgba(255, 255, 255, 0)"
                     />
+
+                    {/* Shark SVG with drop shadow */}
+                    {mounted && (
+                      <div 
+                        className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-20 h-20"
+                        style={{
+                          filter: "drop-shadow(0px 0px 15px rgba(38, 221, 255, 0.5))"
+                        }}
+                      >
+                        <Image
+                          src="/shark.svg"
+                          alt="Shark Logo"
+                          width={80}
+                          height={80}
+                          className="w-full h-full"
+                          priority
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                <CTAButton text="BUY $SHARK" className="mx-auto" />
+                <CTAButton 
+                  text="BUY $SHARK" 
+                  className="mx-auto" 
+                  onClick={handleScrollToTokenCTA}
+                />
               </div>
             </div>
           </div>

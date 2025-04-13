@@ -314,7 +314,17 @@ export default function Roadmap() {
               </div>
 
               <div className="mt-12 flex justify-center">
-                <CTAButton text="Read Whitepaper"/>
+              <a
+                href="https://presale.lshark.net/whitepaper"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block"
+              >
+                <button
+       className="w-48 h-12 flex items-center justify-center rounded-[23.5px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-base md:text-lg font-bold font-poppins cursor-pointer">
+        Read Whitepaper
+      </button>
+              </a>
               </div>
             </div>
           </div>

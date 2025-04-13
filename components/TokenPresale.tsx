@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-// import CTAButton from "./CTAButton";
 import DecorativeCircleSVG from "./DecorativeCircleSVG";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useAuth } from "../hooks/useAuth";
@@ -9,6 +8,11 @@ export default function TokenPresale({ presaleData }: { presaleData: PresaleData
   const { wallet, publicKey, connect } = useWallet();
   const { authenticate } = useAuth();
   
+  // State variables for presale data
+  const [currentPhase, setCurrentPhase] = useState(1);
+  const [currentPrice, setCurrentPrice] = useState(0.01);
+  const [phaseEndDate, setPhaseEndDate] = useState(new Date());
+  
   // Countdown timer
   const [timeRemaining, setTimeRemaining] = useState({
     days: 0,
@@ -17,23 +21,31 @@ export default function TokenPresale({ presaleData }: { presaleData: PresaleData
     seconds: 0,
   });
 
-  // Current price
-  const currentPrice = presaleData?.currentPhase?.token_price || 0.01;
-  
-  // End date from presale data or fallback
-  const endDateStr = presaleData?.currentPhase?.end_date || "";
-  
+  // Update component state from presaleData prop
   useEffect(() => {
-    // Use end date from API data or default to 30 days from now
-    const endDate = endDateStr ? new Date(endDateStr) : (() => {
-      const date = new Date();
-      date.setDate(date.getDate() + 30);
-      return date;
-    })();
-
+    if (presaleData) {
+      // Set current price
+      if (presaleData.currentPhase?.token_price) {
+        setCurrentPrice(presaleData.currentPhase.token_price);
+      }
+      
+      // Set phase end date
+      if (presaleData.currentPhase?.end_date) {
+        setPhaseEndDate(new Date(presaleData.currentPhase.end_date));
+      }
+      
+      // Set current phase number
+      if (presaleData.currentPhase?.phase_number) {
+        setCurrentPhase(presaleData.currentPhase.phase_number);
+      }
+    }
+  }, [presaleData]);
+  
+  // Countdown timer logic
+  useEffect(() => {
     const timer = setInterval(() => {
       const now = new Date();
-      const difference = endDate.getTime() - now.getTime();
+      const difference = phaseEndDate.getTime() - now.getTime();
 
       if (difference <= 0) {
         clearInterval(timer);
@@ -53,7 +65,7 @@ export default function TokenPresale({ presaleData }: { presaleData: PresaleData
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [endDateStr]);
+  }, [phaseEndDate]);
 
   // Handle wallet connection
   const handleConnectWallet = async () => {
@@ -69,6 +81,14 @@ export default function TokenPresale({ presaleData }: { presaleData: PresaleData
       document.querySelector('.wallet-adapter-button')?.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
+    }
+  };
+  
+  // Handle buy button click - scroll to TokenCTA section
+  const handleBuyClick = () => {
+    const tokenCTASection = document.getElementById("token-cta-section");
+    if (tokenCTASection) {
+      tokenCTASection.scrollIntoView({ behavior: "smooth" });
     }
   };
 
@@ -111,14 +131,14 @@ export default function TokenPresale({ presaleData }: { presaleData: PresaleData
           <div className="relative box-border w-full bg-[rgba(40,100,151,0.27)] backdrop-blur-[25px] rounded-[30px] border border-white/10 p-8 md:p-12">
 
             <div className="relative z-10">
-              {/* Current price */}
+              {/* Current phase and price */}
               <div className="text-center mb-12">
                 <h3 className="text-xl text-white/80 mb-2">Current Price</h3>
                 <div className="text-4xl md:text-5xl font-bold text-white">
                   ${currentPrice}
                 </div>
                 <p className="text-[#26DDFF] mt-2 text-lg">
-                  Phase {presaleData?.currentPhase?.phase_number || 1} Ending Soon
+                  Phase {currentPhase} Ending Soon
                 </p>
               </div>
 
@@ -139,10 +159,10 @@ export default function TokenPresale({ presaleData }: { presaleData: PresaleData
               {/* CTA Button */}
               <div className="flex justify-center">
                 <button 
-                  onClick={handleConnectWallet}
+                  onClick={publicKey ? handleBuyClick : handleConnectWallet}
                   className="px-8 py-4 rounded-[23.5px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-lg font-bold transition-all hover:shadow-lg hover:shadow-[#0194FE]/30"
                 >
-                  {publicKey ? "BUY MORE $SHARK" : "CONNECT WALLET"}
+                  {publicKey ? "BUY $SHARK" : "CONNECT WALLET"}
                 </button>
               </div>
             </div>

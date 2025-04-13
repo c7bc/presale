@@ -163,10 +163,11 @@ export default function Header() {
         
         {/* Desktop Navigation */}
         <div className="hidden lg:flex gap-8 xl:gap-12 items-center">
-          <NavLink active={true} href="#">Page 1</NavLink>
-          <NavLink href="#">Page 2</NavLink>
-          <NavLink href="#">Page 3</NavLink>
-          <NavLink href="#">Page 4</NavLink>
+          <NavLink active={true} href="/">Presale</NavLink>
+          <NavLink href="#token-cta">Buy $SHARK</NavLink>
+          <NavLink href="#tokenomics">Tokenomics</NavLink>
+          <NavLink href="/whitepaper">Whitepaper</NavLink>
+          <NavLink href="https://lshark.net">Gamefi</NavLink>
         </div>
         
         {/* Connect Wallet Button - Desktop */}
@@ -179,10 +180,11 @@ export default function Header() {
       {mobileMenuOpen && (
         <div className="lg:hidden absolute top-full left-0 right-0 bg-[#001428]/95 backdrop-blur-md z-50 py-5 px-4 mt-2 rounded-lg border border-[#0194FE]/30 shadow-lg">
           <div className="flex flex-col space-y-5">
-            <NavLink active={true} href="#">Page 1</NavLink>
-            <NavLink href="#">Page 2</NavLink>
-            <NavLink href="#">Page 3</NavLink>
-            <NavLink href="#">Page 4</NavLink>
+          <NavLink active={true} href="/">Presale</NavLink>
+          <NavLink href="#token-cta">Buy $SHARK</NavLink>
+          <NavLink href="#tokenomics">Tokenomics</NavLink>
+          <NavLink href="/whitepaper">Whitepaper</NavLink>
+          <NavLink href="https://lshark.net">Gamefi</NavLink>
             
             {/* Mobile Connect Wallet Button */}
             <div className="mt-4">
