@@ -1,6 +1,5 @@
 import { WalletContextState } from '@solana/wallet-adapter-react';
-// import { PublicKey } from '@solana/web3.js';
-// import { decode } from 'bs58';
+import bs58 from 'bs58';
 
 interface SignedData {
   publicKey: string;
@@ -31,10 +30,10 @@ export const signMessage: SignMessageType = async (wallet) => {
     // Sign the message with the wallet
     const signature = await wallet.signMessage(encodedMessage);
     
-    // Return the data needed for authentication
+    // Return the data needed for authentication - using bs58 encoding
     return {
       publicKey,
-      signature: Buffer.from(signature).toString('hex'),
+      signature: bs58.encode(signature),
       message,
     };
   } catch (error) {
@@ -43,11 +42,7 @@ export const signMessage: SignMessageType = async (wallet) => {
   }
 };
 
-export const verifySignature = (
-//   publicKey: string, 
-//   signature: string, 
-//   message: string
-): boolean => {
+export const verifySignature = (): boolean => {
   try {
     // This function would typically be used on the server side
     // For the client side, we just return true as the server will handle verification

@@ -32,23 +32,47 @@ const NavLink = ({ href = '#', active = false, children }: {
 
 // Custom wallet button that uses our styling
 const CustomWalletButton = () => {
-  const { wallet, publicKey, disconnect, connect } = useWallet();
-  const { authenticate } = useAuth();
+  const { wallet, publicKey } = useWallet();
+  const { safeDisconnect } = useAuth();
   const [walletAddress, setWalletAddress] = useState<string>("");
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [isDisconnecting, setIsDisconnecting] = useState(false);
 
-  // Handle wallet connection
+  // Handle wallet connection with debouncing to prevent multiple authentication requests
   const handleConnect = async () => {
+    if (isConnecting || isDisconnecting) return; // Prevent operations while in progress
+
     if (publicKey) {
-      disconnect();
+      try {
+        setIsDisconnecting(true);
+        // Use the safe disconnect method instead of directly calling disconnect
+        await safeDisconnect();
+        console.log("Wallet safely disconnected");
+      } catch (error) {
+        console.error("Error disconnecting wallet:", error);
+      } finally {
+        // Add a delay before resetting the disconnecting state
+        setTimeout(() => {
+          setIsDisconnecting(false);
+        }, 2000);
+      }
     } else if (wallet) {
       try {
-        await connect();
-        await authenticate(); // Explicitly authenticate after connect
+        setIsConnecting(true);
+        // Open the wallet - authentication will happen in useAuth hook
+        document.querySelector('.wallet-adapter-button')?.dispatchEvent(
+          new MouseEvent('click', { bubbles: true })
+        );
       } catch (error) {
-        console.error("Error connecting wallet:", error);
+        console.error("Error during wallet connection:", error);
+      } finally {
+        // Add delay before resetting the connecting state
+        setTimeout(() => {
+          setIsConnecting(false);
+        }, 2000);
       }
     } else {
-      // If no wallet is selected, we need to show the wallet modal
+      // If no wallet is selected, show the wallet modal
       document.querySelector('.wallet-adapter-button')?.dispatchEvent(
         new MouseEvent('click', { bubbles: true })
       );
@@ -71,7 +95,8 @@ const CustomWalletButton = () => {
       
       <button 
         onClick={handleConnect}
-        className="flex h-12 border-2 border-[#0194FE] rounded-[23.5px] overflow-hidden"
+        disabled={isConnecting || isDisconnecting}
+        className="flex h-12 border-2 border-[#0194FE] rounded-[23.5px] overflow-hidden disabled:opacity-70"
       >
         {publicKey ? (
           <div className="px-4 xl:px-10 flex items-center justify-center">
@@ -80,7 +105,9 @@ const CustomWalletButton = () => {
         ) : null}
         <div className="px-3 xl:px-5 flex items-center justify-center rounded-l-4xl bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2]">
           <span className="text-white text-sm xl:text-lg font-bold whitespace-nowrap">
-            {publicKey ? "Disconnect" : "Connect wallet"}
+            {isConnecting ? "Connecting..." : 
+             isDisconnecting ? "Disconnecting..." : 
+             publicKey ? "Disconnect" : "Connect wallet"}
           </span>
         </div>
       </button>
@@ -97,7 +124,7 @@ export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
   return (
-    <nav className="py-4 md:py-6 relative">
+    <nav className="py-4 md:py-6 relative z-50">
       <div className="flex items-center justify-between relative">
         {/* Logo */}
         <div className="flex items-center">

@@ -2,8 +2,9 @@ import React from "react";
 import BackgroundSVG from "./BackgroundSVG";
 import Phone3D from "./Phone3D";
 import CTAButton from "./CTAButton";
+import { PresaleData } from "@/hooks/usePresaleData";
 
-export default function Hero() {
+export default function Hero({ presaleData }: { presaleData: PresaleData }) {
   return (
     <section className="relative w-full min-h-[calc(100vh-80px)] py-2 md:py-16">
       
@@ -72,10 +73,10 @@ export default function Hero() {
             </div>
           </div>
 
-          {/* Phone Display - Modified to be properly centered on mobile and right-aligned on desktop */}
+          {/* Phone Display - Now passing presaleData */}
           <div className="flex justify-center lg:justify-end">
             <div className="w-full max-w-[300px]">
-              <Phone3D />
+              <Phone3D presaleData={presaleData} />
             </div>
           </div>
         </div>

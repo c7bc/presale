@@ -1,6 +1,9 @@
 "use client";
 import Image from 'next/image';
 import Link from 'next/link';
+import { useState, useEffect } from 'react';
+import { useWallet } from "@solana/wallet-adapter-react";
+import { useAuth } from "../hooks/useAuth";
 
 // Reusable NavLink Component
 const NavLink = ({ href = '#', children }: { href: string; children: React.ReactNode }) => (
@@ -26,6 +29,44 @@ const SocialIcon = ({ href = '#', icon, label }: { href: string; icon: React.Rea
 );
 
 export default function Footer() {
+  const { wallet, publicKey, disconnect, connect } = useWallet();
+  const { authenticate, clearAuth } = useAuth();
+  const [connected, setConnected] = useState(false);
+  const [walletAddress, setWalletAddress] = useState("");
+
+  // Format wallet address for display
+  useEffect(() => {
+    if (publicKey) {
+      setConnected(true);
+      const address = publicKey.toString();
+      setWalletAddress(`${address.substring(0, 4)}...${address.substring(address.length - 4)}`);
+    } else {
+      setConnected(false);
+      setWalletAddress("");
+    }
+  }, [publicKey]);
+
+  // Handle wallet connection
+  const handleConnectWallet = async () => {
+    if (connected && publicKey) {
+      // First clear the auth token, then disconnect wallet
+      await clearAuth();
+      await disconnect();
+    } else if (wallet) {
+      try {
+        await connect();
+        await authenticate();
+      } catch (error) {
+        console.error("Error connecting wallet:", error);
+      }
+    } else {
+      // Show wallet selection modal
+      document.querySelector('.wallet-adapter-button')?.dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+    }
+  };
+
   return (
     <footer className="relative mt-20">
 
@@ -68,8 +109,11 @@ export default function Footer() {
               <div className="mb-8 max-w-[220px]">
                 <div className="relative">
                   <div className="absolute -z-10 w-[140px] h-10 right-8 bottom-[-8px] blur-xl bg-[#0194FE] opacity-40 rounded-full"></div>
-                  <button className="w-full px-6 py-3 rounded-[23.5px] font-bold text-white bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] hover:shadow-lg hover:shadow-[#0194FE]/30 transition-all">
-                    Connect Wallet
+                  <button 
+                    onClick={handleConnectWallet}
+                    className="w-full px-6 py-3 rounded-[23.5px] font-bold text-white bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] hover:shadow-lg hover:shadow-[#0194FE]/30 transition-all"
+                  >
+                    {connected ? walletAddress : "Connect Wallet"}
                   </button>
                 </div>
               </div>

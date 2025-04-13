@@ -1,16 +1,53 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Wallet, AlertCircle, Check, Info, Loader2 } from "lucide-react";
 import BorderedRectangleSVG from "./BorderedRectangleSVG";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { Connection, PublicKey, Transaction, clusterApiUrl } from "@solana/web3.js";
+import { useAuth } from "../hooks/useAuth";
+import { PresaleData } from "@/hooks/usePresaleData";
+import bs58 from "bs58";
 
-export default function TokenCTA() {
-  // Presale phases data
-  const [phases] = useState([
+// List of alternative RPC endpoints for fallback
+const RPC_ENDPOINTS = [
+  "https://api.mainnet-beta.solana.com",
+  "https://solana-mainnet.g.alchemy.com/v2/demo", // Use your own API key in production
+  "https://rpc.ankr.com/solana", // Ankr public RPC
+  clusterApiUrl("mainnet-beta")
+];
+
+export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) {
+  // Wallet connection
+  const { wallet, publicKey, disconnect, connect, sendTransaction } = useWallet();
+  const { authenticate, token } = useAuth();
+  const [connected, setConnected] = useState(false);
+  const [walletAddress, setWalletAddress] = useState("");
+
+  // Payment states
+  const [paymentCurrency, setPaymentCurrency] = useState("SOL");
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [isPurchaseComplete, setIsPurchaseComplete] = useState(false);
+  const [transactionId, setTransactionId] = useState("");
+
+  // Pricing data - use data from presaleData prop
+  const [tokenPrices, setTokenPrices] = useState({
+    SOL: presaleData.tokenPrices?.SOL || 250.75,
+    USDT: presaleData.tokenPrices?.USDT || 1,
+    USDC: presaleData.tokenPrices?.USDC || 1,
+    lastUpdated: presaleData.tokenPrices?.lastUpdated || new Date().toISOString()
+  });
+  const currentPrice = presaleData.currentPhase?.token_price || 0.01; // Current token price in USD
+
+  // Token Purchase states
+  const [tokenAmount, setTokenAmount] = useState(10000);
+  
+  // Local "database" for presale phases
+  const [phases, setPhases] = useState([
     {
       phase: 1,
       price: "$0.01",
       totalTokens: 40000000,
-      soldTokens: 40000000,
-      status: "completed",
+      soldTokens: 13200000, // Start with 33% sold
+      status: "active",
       nextPrice: "$0.10",
       potentialROI: "10x",
     },
@@ -18,8 +55,8 @@ export default function TokenCTA() {
       phase: 2,
       price: "$0.10",
       totalTokens: 50000000,
-      soldTokens: 12500000,
-      status: "active",
+      soldTokens: 0,
+      status: "upcoming",
       nextPrice: "$0.50",
       potentialROI: "5x",
     },
@@ -34,39 +71,314 @@ export default function TokenCTA() {
     },
   ]);
 
-  // Token Purchase states
-  const [isConnected, setIsConnected] = useState(false);
-  const [tokenAmount, setTokenAmount] = useState(10000);
-  const [useSOL, setUseSOL] = useState(true);
-  const [isPurchaseComplete, setIsPurchaseComplete] = useState(false);
-  const [transactionId, setTransactionId] = useState("");
-  const [isProcessing, setIsProcessing] = useState(false);
+  // Create a robust connection with fallback
+  const createRobustConnection = () => {
+    // Try endpoints in order until one works
+    let currentEndpointIndex = 0;
 
-  // Current price based on active phase
-  const currentPrice = 0.10;
+    const getConnection = () => {
+      if (currentEndpointIndex >= RPC_ENDPOINTS.length) {
+        currentEndpointIndex = 0; // Reset to first endpoint if all failed
+      }
+      return new Connection(RPC_ENDPOINTS[currentEndpointIndex], "confirmed");
+    };
 
-  // Exchange rates (for demo purposes)
-  const solPrice = 100; // $100 per SOL
-  const solAmount = (tokenAmount * currentPrice) / solPrice;
+    const tryNextEndpoint = () => {
+      currentEndpointIndex++;
+      return getConnection();
+    };
+
+    return {
+      getCurrentConnection: getConnection,
+      tryNextEndpoint,
+    };
+  };
+
+  const robustConnection = createRobustConnection();
+
+  // Simulate token sales increasing over time
+  useEffect(() => {
+    const incrementSoldTokens = () => {
+      setPhases(prevPhases => {
+        const updatedPhases = [...prevPhases];
+        const activePhaseIndex = updatedPhases.findIndex(p => p.status === "active");
+        
+        if (activePhaseIndex !== -1) {
+          const randomIncrement = Math.floor(Math.random() * 9000) + 1000; // Random between 1000-10000
+          const activePhase = updatedPhases[activePhaseIndex];
+          
+          // Increment sold tokens
+          let newSoldTokens = activePhase.soldTokens + randomIncrement;
+          
+          // Check if phase is completed
+          if (newSoldTokens >= activePhase.totalTokens) {
+            newSoldTokens = activePhase.totalTokens;
+            updatedPhases[activePhaseIndex].status = "completed";
+            
+            // Activate next phase if available
+            if (activePhaseIndex < updatedPhases.length - 1) {
+              updatedPhases[activePhaseIndex + 1].status = "active";
+            }
+          }
+          
+          updatedPhases[activePhaseIndex].soldTokens = newSoldTokens;
+        }
+        
+        return updatedPhases;
+      });
+    };
+
+    // Increment every hour in real-world, but every 30 seconds for demo
+    const intervalId = setInterval(incrementSoldTokens, 30000);
+    
+    // Fetch initial token prices
+    const fetchTokenPrices = async () => {
+      try {
+        const response = await fetch('/api/presale/status');
+        if (response.ok) {
+          const data = await response.json();
+          setTokenPrices(data.tokenPrices);
+        }
+      } catch (error) {
+        console.error("Failed to fetch token prices:", error);
+      }
+    };
+    
+    fetchTokenPrices();
+    
+    return () => clearInterval(intervalId);
+  }, []);
+
+  // Format wallet address
+  useEffect(() => {
+    if (publicKey) {
+      setConnected(true);
+      const address = publicKey.toString();
+      setWalletAddress(`${address.substring(0, 4)}...${address.substring(address.length - 4)}`);
+    } else {
+      setConnected(false);
+      setWalletAddress("");
+    }
+  }, [publicKey]);
+
+  // Calculate payment amounts
+  const paymentAmount = (() => {
+    const totalCost = tokenAmount * currentPrice; // Cost in USD
+    
+    switch(paymentCurrency) {
+      case 'SOL':
+        return totalCost / tokenPrices.SOL;
+      case 'USDT':
+      case 'USDC':
+        return totalCost; // 1:1 with USD
+      default:
+        return totalCost / tokenPrices.SOL;
+    }
+  })();
 
   // Potential value calculations
   const potentialValue = tokenAmount * 0.5; // Estimated value at launch
   const potentialROI = (potentialValue / (tokenAmount * currentPrice) - 1) * 100;
 
-  const handleConnectWallet = () => {
-    setIsConnected(true);
+  const handleConnectWallet = async () => {
+    if (connected && publicKey) {
+      await disconnect();
+    } else if (wallet) {
+      try {
+        await connect();
+        await authenticate();
+      } catch (error) {
+        console.error("Error connecting wallet:", error);
+      }
+    } else {
+      // Show wallet selection modal
+      document.querySelector('.wallet-adapter-button')?.dispatchEvent(
+        new MouseEvent('click', { bubbles: true })
+      );
+    }
   };
 
-  const handlePurchase = () => {
-    // Simulate transaction
+  // Function to handle token purchase
+  const handlePurchase = useCallback(async () => {
+    if (!connected || !publicKey) {
+      console.error("Wallet not connected");
+      return;
+    }
+
+    if (!token) {
+      console.error("Authentication token missing");
+      return;
+    }
+
+    if (tokenAmount <= 0) {
+      console.error("Invalid token amount");
+      return;
+    }
+
     setIsProcessing(true);
 
-    setTimeout(() => {
-      setIsProcessing(false);
+    try {
+      // Step 1: Request transaction from backend
+      console.log(`[Presale] Requesting transaction from backend for ${tokenAmount} tokens with ${paymentCurrency}`);
+      
+      const purchaseResponse = await fetch("/api/presale/purchase", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({ 
+          amount: tokenAmount,
+          paymentCurrency: paymentCurrency
+        }),
+      });
+
+      if (!purchaseResponse.ok) {
+        const errorData = await purchaseResponse.json();
+        throw new Error(errorData.error || "Failed to purchase tokens");
+      }
+
+      // Parse response with transaction data
+      const purchaseData = await purchaseResponse.json();
+      const { transaction: base64Transaction, lastValidBlockHeight } = purchaseData;
+
+      if (!base64Transaction) {
+        throw new Error("No transaction received from server");
+      }
+
+      // Step 2: Deserialize transaction
+      console.log("[Presale] Deserializing transaction...");
+      const transactionBuffer = Buffer.from(base64Transaction, 'base64');
+      const transaction = Transaction.from(transactionBuffer);
+
+      // Step 3: Set up connection and get latest blockhash
+      const connection = robustConnection.getCurrentConnection();
+      
+      let latestBlockhash;
+      try {
+        latestBlockhash = await connection.getLatestBlockhash('confirmed');
+      } catch (error) {
+        console.error("Failed to get latest blockhash, trying another endpoint", error);
+        const newConnection = robustConnection.tryNextEndpoint();
+        latestBlockhash = await newConnection.getLatestBlockhash('confirmed');
+      }
+      
+      transaction.recentBlockhash = latestBlockhash.blockhash;
+      transaction.feePayer = publicKey;
+
+      // Step 4: Send transaction based on wallet type
+      let signature;
+
+      // Check if the connected wallet is Phantom and use direct method
+      if ("solana" in window && window.solana?.isPhantom) {
+        console.log("[Presale] Detected Phantom wallet, using direct signAndSendTransaction...");
+        const phantomProvider = window.solana;
+        
+        // Ensure the Phantom provider is connected
+        if (!phantomProvider.isConnected) {
+          await phantomProvider.connect();
+        }
+
+        // Use Phantom's signAndSendTransaction directly
+        const { signature: phantomSignature } = await phantomProvider.signAndSendTransaction(transaction, {
+          skipPreflight: false,
+          preflightCommitment: 'confirmed',
+          maxRetries: 3,
+        });
+        signature = phantomSignature;
+        console.log(`[Presale] Transaction sent via Phantom with signature: ${signature}`);
+      } else {
+        // Fallback to wallet adapter's sendTransaction for non-Phantom wallets
+        console.log("[Presale] Using wallet adapter sendTransaction for non-Phantom wallet...");
+        signature = await sendTransaction(transaction, connection, {
+          skipPreflight: false,
+          preflightCommitment: 'confirmed',
+          maxRetries: 3,
+        });
+        console.log(`[Presale] Transaction sent via wallet adapter with signature: ${signature}`);
+      }
+
+      // Step 5: Wait for transaction confirmation
+      console.log("[Presale] Waiting for transaction confirmation...");
+      try {
+        const confirmation = await connection.confirmTransaction({
+          signature,
+          blockhash: transaction.recentBlockhash,
+          lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
+        }, 'confirmed');
+
+        if (confirmation.value.err) {
+          throw new Error("Transaction failed on the blockchain");
+        }
+      } catch (error) {
+        // If confirmation fails with the first endpoint, try another
+        console.error("Failed to confirm transaction with first endpoint, trying another", error);
+        const newConnection = robustConnection.tryNextEndpoint();
+        const confirmation = await newConnection.confirmTransaction({
+          signature,
+          blockhash: transaction.recentBlockhash,
+          lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
+        }, 'confirmed');
+
+        if (confirmation.value.err) {
+          throw new Error("Transaction failed on the blockchain");
+        }
+      }
+
+      // Step 6: Confirm the transaction with backend
+      console.log("[Presale] Confirming transaction with backend...");
+      const confirmResponse = await fetch("/api/presale/confirm", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          transactionSignature: signature,
+        }),
+      });
+
+      if (!confirmResponse.ok) {
+        const errorData = await confirmResponse.json();
+        console.error("[Presale] Confirmation failed:", errorData);
+        throw new Error(errorData.error || "Failed to confirm token purchase");
+      }
+
+      // Purchase successful
+      console.log("[Presale] Purchase successful!");
+      setTransactionId(signature);
       setIsPurchaseComplete(true);
-      setTransactionId("Tx" + Math.random().toString(36).substring(2, 15));
-    }, 2000);
-  };
+      
+      // Update local phase data to reflect purchase
+      setPhases(prevPhases => {
+        const updatedPhases = [...prevPhases];
+        const activePhaseIndex = updatedPhases.findIndex(p => p.status === "active");
+        
+        if (activePhaseIndex !== -1) {
+          updatedPhases[activePhaseIndex].soldTokens += tokenAmount;
+          
+          // Check if phase is completed
+          if (updatedPhases[activePhaseIndex].soldTokens >= updatedPhases[activePhaseIndex].totalTokens) {
+            updatedPhases[activePhaseIndex].soldTokens = updatedPhases[activePhaseIndex].totalTokens;
+            updatedPhases[activePhaseIndex].status = "completed";
+            
+            // Activate next phase if available
+            if (activePhaseIndex < updatedPhases.length - 1) {
+              updatedPhases[activePhaseIndex + 1].status = "active";
+            }
+          }
+        }
+        
+        return updatedPhases;
+      });
+
+    } catch (error) {
+      console.error("[Presale] Error purchasing tokens:", error);
+      alert(error.message || "Failed to purchase tokens");
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [connected, publicKey, token, tokenAmount, paymentCurrency, sendTransaction]);
 
   const handleSliderChange = (event: React.ChangeEvent<HTMLInputElement>): void  => {
     const value = parseInt(event.target.value);
@@ -80,10 +392,6 @@ export default function TokenCTA() {
     if (!isNaN(value) && value >= 0 && value <= 1000000) {
       setTokenAmount(value);
     }
-  };
-
-  const togglePaymentMethod = () => {
-    setUseSOL(!useSOL);
   };
 
   // Function to generate width classes based on percentage
@@ -233,7 +541,7 @@ export default function TokenCTA() {
                   Purchase $SHARK Tokens
                 </h3>
 
-                {!isConnected ? (
+                {!connected ? (
                   <div className="flex flex-col justify-center items-center h-[400px] md:h-[500px]">
                     <div className="w-16 md:w-20 h-16 md:h-20 mb-4 md:mb-6 bg-[rgba(0,77,244,0.2)] rounded-full flex items-center justify-center">
                       <Wallet className="w-8 md:w-10 h-8 md:h-10 text-[#26DDFF]" />
@@ -267,7 +575,7 @@ export default function TokenCTA() {
                     <div className="bg-[rgba(30,90,140,0.27)] backdrop-blur-[15px] rounded-lg p-3 md:p-4 space-y-2 md:space-y-3 text-xs sm:text-sm md:text-base">
                       <div className="flex justify-between">
                         <span className="text-white/60">Transaction ID:</span>
-                        <span className="font-mono text-xs md:text-sm text-white">{transactionId}</span>
+                        <span className="font-mono text-xs md:text-sm text-white">{transactionId.substring(0, 8)}...{transactionId.substring(transactionId.length - 8)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-white/60">Tokens Purchased:</span>
@@ -279,7 +587,11 @@ export default function TokenCTA() {
                       </div>
                       <div className="flex justify-between">
                         <span className="text-white/60">Total Paid:</span>
-                        <span className="text-white">{useSOL ? `${solAmount.toFixed(4)} SOL` : `$${(tokenAmount * currentPrice).toFixed(2)}`}</span>
+                        <span className="text-white">
+                          {paymentCurrency === "SOL" 
+                            ? `${paymentAmount.toFixed(4)} SOL` 
+                            : `${paymentAmount.toFixed(2)} ${paymentCurrency}`}
+                        </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-white/60">Estimated Value at Launch:</span>
@@ -339,25 +651,40 @@ export default function TokenCTA() {
                       </div>
                     </div>
 
-                    <div className="flex items-center space-x-2">
-                      <div 
-                        className={`relative w-9 sm:w-10 h-5 sm:h-6 rounded-full ${useSOL ? 'bg-[#0194FE]' : 'bg-[rgba(30,90,140,0.27)]'} cursor-pointer`}
-                        onClick={togglePaymentMethod}
-                      >
-                        <div className={`absolute top-1 ${useSOL ? 'left-5' : 'left-1'} w-3 sm:w-4 h-3 sm:h-4 bg-white rounded-full transition-all`}></div>
-                      </div>
-                      <span className="text-white/80 text-xs sm:text-sm flex items-center">
-                        Pay with
-                        <span
-                          className={`ml-1 px-2 py-0.5 rounded text-xs font-medium ${
-                            useSOL
-                              ? "bg-[rgba(0,77,244,0.2)] text-[#26DDFF] border border-blue-500/30"
-                              : "bg-[rgba(0,255,128,0.2)] text-green-400 border border-green-500/30"
+                    <div className="bg-[rgba(30,90,140,0.27)] backdrop-blur-[15px] rounded-lg p-3 md:p-4 space-y-2">
+                      <div className="text-sm font-medium text-white mb-2">Payment Method</div>
+                      <div className="flex gap-2">
+                        <button 
+                          onClick={() => setPaymentCurrency("SOL")} 
+                          className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium ${
+                            paymentCurrency === "SOL" 
+                              ? "bg-[#0194FE] text-white" 
+                              : "bg-[rgba(30,90,140,0.5)] text-white/70 hover:bg-[rgba(30,90,140,0.8)]"
                           }`}
                         >
-                          {useSOL ? "SOL" : "USDC"}
-                        </span>
-                      </span>
+                          SOL
+                        </button>
+                        <button 
+                          onClick={() => setPaymentCurrency("USDC")} 
+                          className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium ${
+                            paymentCurrency === "USDC" 
+                              ? "bg-[#0194FE] text-white" 
+                              : "bg-[rgba(30,90,140,0.5)] text-white/70 hover:bg-[rgba(30,90,140,0.8)]"
+                          }`}
+                        >
+                          USDC
+                        </button>
+                        <button 
+                          onClick={() => setPaymentCurrency("USDT")} 
+                          className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium ${
+                            paymentCurrency === "USDT" 
+                              ? "bg-[#0194FE] text-white" 
+                              : "bg-[rgba(30,90,140,0.5)] text-white/70 hover:bg-[rgba(30,90,140,0.8)]"
+                          }`}
+                        >
+                          USDT
+                        </button>
+                      </div>
                     </div>
 
                     <div className="bg-[rgba(30,90,140,0.27)] backdrop-blur-[15px] rounded-lg p-3 md:p-4 space-y-2 md:space-y-3 text-xs sm:text-sm md:text-base">
@@ -367,7 +694,11 @@ export default function TokenCTA() {
                       </div>
                       <div className="flex justify-between">
                         <span className="text-white/60">Total Cost:</span>
-                        <span className="text-white">{useSOL ? `${solAmount.toFixed(4)} SOL` : `$${(tokenAmount * currentPrice).toFixed(2)}`}</span>
+                        <span className="text-white">
+                          {paymentCurrency === "SOL" 
+                            ? `${paymentAmount.toFixed(4)} SOL` 
+                            : `${paymentAmount.toFixed(2)} ${paymentCurrency}`}
+                        </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-white/60">Tokens to Receive:</span>
