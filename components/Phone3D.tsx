@@ -38,8 +38,9 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
   const [angleX, setAngleX] = useState(initialAngleX);
   
   // Wallet states
-  const { wallet, publicKey, sendTransaction } = useWallet();
-  const { token, clearAuth, safeDisconnect } = useAuth();
+  // const { wallet, publicKey, sendTransaction } = useWallet(); colocar de volta a wallet depois
+  const { publicKey, sendTransaction } = useWallet();
+  const { token, safeDisconnect } = useAuth();
   const [walletConnected, setWalletConnected] = useState(false);
   
   // Connection state
@@ -388,7 +389,7 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
     } finally {
       setIsProcessing(false);
     }
-  }, [walletConnected, publicKey, token, investAmount, selectedCurrency, sendTransaction, createRobustConnection]);
+  }, [walletConnected, publicKey, token, investAmount, selectedCurrency, robustConnection, sendTransaction]);
 
   // Calculate token values based on selected currency
   const tokensToPurchase = investAmount * 10000;

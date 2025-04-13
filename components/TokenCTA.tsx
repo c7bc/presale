@@ -2,10 +2,10 @@ import React, { useState, useEffect, useCallback } from "react";
 import { Wallet, AlertCircle, Check, Info, Loader2 } from "lucide-react";
 import BorderedRectangleSVG from "./BorderedRectangleSVG";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { Connection, PublicKey, Transaction, clusterApiUrl } from "@solana/web3.js";
+import { Connection, Transaction, clusterApiUrl } from "@solana/web3.js";
+// import { Connection, PublicKey, Transaction, clusterApiUrl } from "@solana/web3.js"; adicionar pubkey depois
 import { useAuth } from "../hooks/useAuth";
 import { PresaleData } from "@/hooks/usePresaleData";
-import bs58 from "bs58";
 
 // List of alternative RPC endpoints for fallback
 const RPC_ENDPOINTS = [
@@ -20,7 +20,8 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
   const { wallet, publicKey, disconnect, connect, sendTransaction } = useWallet();
   const { authenticate, token } = useAuth();
   const [connected, setConnected] = useState(false);
-  const [walletAddress, setWalletAddress] = useState("");
+  const [, setWalletAddress] = useState("");
+  //   const [walletAddress, setWalletAddress] = useState(""); adicionar walletAddress depois.
 
   // Payment states
   const [paymentCurrency, setPaymentCurrency] = useState("SOL");
@@ -240,7 +241,8 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
 
       // Parse response with transaction data
       const purchaseData = await purchaseResponse.json();
-      const { transaction: base64Transaction, lastValidBlockHeight } = purchaseData;
+      const { transaction: base64Transaction } = purchaseData;
+      // const { transaction: base64Transaction, lastValidBlockHeight } = purchaseData; adicionar lastValidBlockHeight depois
 
       if (!base64Transaction) {
         throw new Error("No transaction received from server");
@@ -374,11 +376,15 @@ export default function TokenCTA({ presaleData }: { presaleData: PresaleData }) 
 
     } catch (error) {
       console.error("[Presale] Error purchasing tokens:", error);
-      alert(error.message || "Failed to purchase tokens");
+      if (error instanceof Error) {
+        alert(error.message);
+      } else {
+        alert("Failed to purchase tokens");
+      }
     } finally {
       setIsProcessing(false);
     }
-  }, [connected, publicKey, token, tokenAmount, paymentCurrency, sendTransaction]);
+  }, [connected, publicKey, token, tokenAmount, paymentCurrency, robustConnection, sendTransaction]);
 
   const handleSliderChange = (event: React.ChangeEvent<HTMLInputElement>): void  => {
     const value = parseInt(event.target.value);
