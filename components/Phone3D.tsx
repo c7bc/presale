@@ -3,14 +3,14 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { Connection, Transaction, clusterApiUrl } from "@solana/web3.js";
 import { useAuth } from "../hooks/useAuth";
-import { Loader2 } from "lucide-react";
+import { Loader2, ExternalLink } from "lucide-react";
 import { PresaleData } from "@/hooks/usePresaleData";
 
 // List of alternative RPC endpoints
 const RPC_ENDPOINTS = [
   "https://api.mainnet-beta.solana.com",
   "https://solana-mainnet.g.alchemy.com/v2/your-api-key", // Replace with your API key if using Alchemy
-  "https://rpc.ankr.com/solana", // Ankr public RPC
+  "https://rpc.ankr.com/solana", // Public Ankr RPC
   clusterApiUrl("mainnet-beta")
 ];
 
@@ -26,22 +26,39 @@ interface CurrencyPrices {
 
 interface Phone3DProps {
   presaleData: PresaleData;
+  isAuthenticated?: boolean;
+  userTokens?: number;
+  whitelistStatus?: {
+    verified: boolean;
+    message: string;
+  } | null;
+  isLoadingWhitelist?: boolean;
+  checkWhitelistStatus?: () => Promise<any>;
 }
 
-export default function Phone3D({ presaleData }: Phone3DProps) {
+export default function Phone3D({ 
+  presaleData,
+  isAuthenticated = false,
+  userTokens = 0,
+  whitelistStatus = null,
+  isLoadingWhitelist = false,
+  checkWhitelistStatus
+}: Phone3DProps) {
   // Initial angles
   const initialAngleY = -35;
   const initialAngleX = 10;
 
-  // States to control angles dynamically
+  // States for dynamically controlling angles
   const [angleY, setAngleY] = useState(initialAngleY);
   const [angleX, setAngleX] = useState(initialAngleX);
   
   // Wallet states
-  // const { wallet, publicKey, sendTransaction } = useWallet(); colocar de volta a wallet depois
   const { publicKey, sendTransaction } = useWallet();
   const { token, safeDisconnect } = useAuth();
   const [walletConnected, setWalletConnected] = useState(false);
+  
+  // Whitelist status
+  const isWhitelisted = isAuthenticated && whitelistStatus?.verified === true;
   
   // Connection state
   const [isWalletActionInProgress, setIsWalletActionInProgress] = useState(false);
@@ -52,17 +69,17 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
   const [selectedCurrency, setSelectedCurrency] = useState<CurrencyType>("SOL");
   const [tokenPrice, setTokenPrice] = useState(0.01); // Default price in USD
   const [currencyPrices, setCurrencyPrices] = useState<CurrencyPrices>({
-    SOL: presaleData.tokenPrices?.SOL || 250.75,
-    USDT: presaleData.tokenPrices?.USDT || 1,
-    USDC: presaleData.tokenPrices?.USDC || 1
+    SOL: presaleData?.tokenPrices?.SOL || 250.75,
+    USDT: presaleData?.tokenPrices?.USDT || 1,
+    USDC: presaleData?.tokenPrices?.USDC || 1
   });
   const [isProcessing, setIsProcessing] = useState(false);
   const [isPurchaseComplete, setIsPurchaseComplete] = useState(false);
   const [transactionId, setTransactionId] = useState("");
   
   // Phase data
-  const [currentPhase, setCurrentPhase] = useState(presaleData.currentPhase?.phase_number || 1);
-  const [phaseEndDate, setPhaseEndDate] = useState(new Date(presaleData.currentPhase?.end_date || ""));
+  const [currentPhase, setCurrentPhase] = useState(presaleData?.currentPhase?.phase_number || 1);
+  const [phaseEndDate, setPhaseEndDate] = useState(new Date(presaleData?.currentPhase?.end_date || Date.now() + 7 * 24 * 60 * 60 * 1000));
   const [timeRemaining, setTimeRemaining] = useState({
     days: 0,
     hours: 0,
@@ -71,8 +88,16 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
   
   // State to detect if on mobile
   const [isMobile, setIsMobile] = useState(false);
+  
+  // State for whitelist verification
+  const [isCheckingVerification, setIsCheckingVerification] = useState(false);
+  
+  // Function to open Discord link
+  const openDiscordVerification = () => {
+    window.open('https://discord.gg/ZTJ4pxDBs3', '_blank');
+  };
 
-  // Set token price and other presale data from presaleData prop
+  // Sets token price and other presale data from presaleData prop
   useEffect(() => {
     if (presaleData) {
       // Set token price
@@ -101,7 +126,7 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
     }
   }, [presaleData]);
 
-  // Calculate time remaining
+  // Calculate remaining time
   useEffect(() => {
     const timer = setInterval(() => {
       const now = new Date();
@@ -133,7 +158,7 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
     return () => clearInterval(timer);
   }, [phaseEndDate]);
 
-  // Check if device is mobile on component mount
+  // Check if device is mobile when component mounts
   useEffect(() => {
     const checkIfMobile = () => {
       setIsMobile(window.innerWidth < 768);
@@ -174,14 +199,14 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
     }
   }, [publicKey]);
 
-  // Create a robust connection with fallback
+  // Create robust connection with fallback
   const createRobustConnection = useCallback(() => {
     // Try endpoints in order until one works
     let currentEndpointIndex = 0;
 
     const getConnection = () => {
       if (currentEndpointIndex >= RPC_ENDPOINTS.length) {
-        currentEndpointIndex = 0; // Reset to first endpoint if all failed
+        currentEndpointIndex = 0; // Reset to first endpoint if all fail
       }
       return new Connection(RPC_ENDPOINTS[currentEndpointIndex], "confirmed");
     };
@@ -199,7 +224,7 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
 
   const robustConnection = createRobustConnection();
 
-  // Toggle wallet connection with improved error handling
+  // Toggle wallet connection with enhanced error handling
   const toggleWalletConnection = async () => {
     if (isWalletActionInProgress) {
       console.log("Wallet action already in progress, please wait");
@@ -210,7 +235,7 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
     
     try {
       if (walletConnected && publicKey) {
-        console.log("Starting safe disconnect process");
+        console.log("Starting safe disconnection process");
         
         // Use safeDisconnect from useAuth hook
         await safeDisconnect();
@@ -238,7 +263,7 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
     }, 3000);
   };
   
-  // Clean up timeout on component unmount
+  // Clear timeout when component unmounts
   useEffect(() => {
     return () => {
       if (walletActionTimeout.current) {
@@ -253,8 +278,28 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
     // Reset investment amount when changing currency
     setInvestAmount(1);
   };
+  
+  // Trigger verification update
+  const checkVerificationAgain = async () => {
+    if (!checkWhitelistStatus) {
+      console.error("checkWhitelistStatus function not provided");
+      return;
+    }
+    
+    setIsCheckingVerification(true);
+    
+    try {
+      await checkWhitelistStatus();
+    } catch (error) {
+      console.error("Error checking whitelist status:", error);
+    } finally {
+      setTimeout(() => {
+        setIsCheckingVerification(false);
+      }, 3000);
+    }
+  };
 
-  // Function to handle token purchase
+  // Function to handle token purchase - UPDATED FOR API COMPATIBILITY
   const handlePurchase = useCallback(async () => {
     if (!walletConnected || !publicKey) {
       console.error("Wallet not connected");
@@ -271,11 +316,19 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
       return;
     }
 
+    if (!isWhitelisted) {
+      console.error("User is not on the whitelist");
+      return;
+    }
+
     setIsProcessing(true);
 
     try {
       // Step 1: Request transaction from backend
-      console.log(`[Phone3D] Requesting transaction for ${investAmount} ${selectedCurrency} investment`);
+      console.log(`[Phone3D] Requesting transaction for investment of ${investAmount} ${selectedCurrency}`);
+      
+      // Calculate token amount from investment amount
+      const tokensToBuy = investAmount * 10000;
       
       const purchaseResponse = await fetch("/api/presale/purchase", {
         method: "POST",
@@ -284,8 +337,14 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
           "Authorization": `Bearer ${token}`,
         },
         body: JSON.stringify({ 
-          amount: investAmount * 10000, // Calculate token amount
-          paymentCurrency: selectedCurrency
+          // Parameters for API compatibility (key in docs)
+          phaseId: presaleData?.currentPhase?.id,
+          paymentCurrency: selectedCurrency,
+          paymentAmount: investAmount,
+          // Include value as 'amount' for backward compatibility
+          amount: tokensToBuy,
+          // We don't have paymentTxId yet, it will be generated after the transaction
+          paymentTxId: "pending" // This will be replaced by the actual signature after transaction
         }),
       });
 
@@ -296,7 +355,7 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
 
       // Parse response with transaction data
       const purchaseData = await purchaseResponse.json();
-      const { transaction: base64Transaction } = purchaseData;
+      const { serializedTransaction: base64Transaction } = purchaseData;
 
       if (!base64Transaction) {
         throw new Error("No transaction received from server");
@@ -317,12 +376,12 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
       // Step 4: Send transaction based on wallet type
       let signature;
 
-      // Check if the connected wallet is Phantom and use direct method
+      // Check if connected wallet is Phantom and use direct method
       if ("solana" in window && window.solana?.isPhantom) {
-        console.log("[Phone3D] Detected Phantom wallet, using direct signAndSendTransaction...");
+        console.log("[Phone3D] Phantom wallet detected, using direct signAndSendTransaction...");
         const phantomProvider = window.solana;
         
-        // Ensure the Phantom provider is connected
+        // Ensure Phantom provider is connected
         if (!phantomProvider.isConnected) {
           await phantomProvider.connect();
         }
@@ -337,7 +396,7 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
         console.log(`[Phone3D] Transaction sent via Phantom with signature: ${signature}`);
       } else {
         // Fallback to wallet adapter's sendTransaction for non-Phantom wallets
-        console.log("[Phone3D] Using wallet adapter sendTransaction for non-Phantom wallet...");
+        console.log("[Phone3D] Using adapter sendTransaction for non-Phantom wallet...");
         signature = await sendTransaction(transaction, connection, {
           skipPreflight: false,
           preflightCommitment: 'confirmed',
@@ -355,19 +414,24 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
       }, 'confirmed');
 
       if (confirmation.value.err) {
-        throw new Error("Transaction failed on the blockchain");
+        throw new Error("Transaction failed on blockchain");
       }
 
-      // Step 6: Confirm the transaction with backend
+      // Step 6: Confirm transaction with backend - UPDATED TO USE CORRECT ENDPOINT
       console.log("[Phone3D] Confirming transaction with backend...");
-      const confirmResponse = await fetch("/api/presale/confirm-purchase", {
+      const confirmResponse = await fetch("/api/presale/confirm-purchase", { // CORRECTED ENDPOINT
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`,
         },
         body: JSON.stringify({
+          // Send parameters in the format the API expects
+          txId: signature,
+          // Include other names for backward compatibility
           transactionSignature: signature,
+          paymentTxId: signature, 
+          phaseId: presaleData?.currentPhase?.id
         }),
       });
 
@@ -382,6 +446,15 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
       setTransactionId(signature);
       setIsPurchaseComplete(true);
 
+      // Update localStorage with new token count
+      try {
+        const currentTokens = Number(localStorage.getItem('userTokens') || '0');
+        const newTotal = currentTokens + tokensToBuy;
+        localStorage.setItem('userTokens', newTotal.toString());
+      } catch (error) {
+        console.error("Failed to update token count in localStorage:", error);
+      }
+
     } catch (error) {
       console.error("[Phone3D] Error purchasing tokens:", error);
       const errorMessage = error instanceof Error ? error.message : "Failed to purchase tokens";
@@ -389,7 +462,7 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
     } finally {
       setIsProcessing(false);
     }
-  }, [walletConnected, publicKey, token, investAmount, selectedCurrency, robustConnection, sendTransaction]);
+  }, [walletConnected, publicKey, token, investAmount, selectedCurrency, robustConnection, sendTransaction, isWhitelisted, presaleData?.currentPhase?.id]);
 
   // Calculate token values based on selected currency
   const tokensToPurchase = investAmount * 10000;
@@ -397,7 +470,7 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
   const potentialValue = tokensToPurchase * 0.5; // Estimated value at launch at $0.50
   const potentialROI = ((potentialValue / investmentInUsd) * 100).toFixed(0);
 
-  // Dynamic calculation of border
+  // Dynamic border calculation
   const borderRightWidth = Math.abs(angleY) > 0 ? `${Math.abs(angleY) / 2}px` : "10px";
   const borderRightColor = angleY < 0 ? "rgba(0,0,0,0.5)" : "rgba(0,0,0,0.2)";
   const borderLeftColor = "rgba(0,0,0,0.2)";
@@ -405,14 +478,18 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
     ? `${Math.abs(angleY) / 2}px`
     : `${Math.max(2, 10 - Math.abs(angleY) / 5)}px`;
 
+  // Set fixed dimensions to prevent content shifting
+  const phoneContentWidth = "100%";
+  const phoneWidth = "w-full max-w-[300px] md:max-w-[330px] lg:max-w-[350px]";
+
   return (
     <div
-      className="relative w-full max-w-[300px] md:max-w-[330px] lg:max-w-[350px] z-10 ml-auto"
+      className={`relative ${phoneWidth} z-10 ml-auto`}
       style={{ perspective: "1000px" }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      {/* Softer blue glow behind phone */}
+      {/* Soft blue glow behind the phone */}
       <div className="absolute -z-10 w-[110%] h-[103%] -left-[5%] -top-[1.5%] bg-[#0155AE] opacity-15 rounded-[60px] blur-xl"></div>
 
       {/* Bottom shadow */}
@@ -457,20 +534,21 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
               style={{
                 transform: "translateZ(1px)",
                 transformStyle: "preserve-3d",
+                width: phoneContentWidth,
               }}
             >
               {/* Logo and Phase */}
               <div className="text-center w-full">
-                <h2 className="font-bold text-xl text-white mb-1">$SHARK</h2>
+                <h2 className="font-bold text-xl text-white mb-1 whitespace-nowrap">$SHARK</h2>
                 <div className="inline-block bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] px-4 py-1 rounded-full">
-                  <p className="text-white text-sm font-bold">PHASE {currentPhase}</p>
+                  <p className="text-white text-sm font-bold whitespace-nowrap">PHASE {currentPhase}</p>
                 </div>
               </div>
 
-              {/* Current Price */}
+              {/* Current price */}
               <div className="text-center">
-                <p className="text-white/50 text-xs">Current Price</p>
-                <h3 className="text-white text-2xl font-bold">${tokenPrice}</h3>
+                <p className="text-white/50 text-xs whitespace-nowrap">Current Price</p>
+                <h3 className="text-white text-2xl font-bold whitespace-nowrap">${tokenPrice}</h3>
                 <div className="flex justify-center space-x-2 mt-3">
                   <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
                   <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse delay-100"></div>
@@ -478,7 +556,7 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
                 </div>
               </div>
 
-              {/* Connect Wallet Button */}
+              {/* Connect wallet button */}
               <button 
                 onClick={toggleWalletConnection}
                 disabled={isWalletActionInProgress}
@@ -487,71 +565,161 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
                   boxShadow: "0 5px 15px -5px rgba(1, 148, 254, 0.7)",
                 }}
               >
-                {isWalletActionInProgress ? "Processing..." : "Connect Wallet"}
+                <span className="whitespace-nowrap">
+                  {isWalletActionInProgress ? "Processing..." : "Connect Wallet"}
+                </span>
               </button>
 
-              {/* Price Increase Info */}
+              {/* Price increase info */}
               <div className="w-full bg-[#0a2541] rounded-xl p-3 text-center">
-                <p className="text-white/70 text-[10px] mb-1">Price increases to $0.10 in:</p>
-                <p className="text-white text-xs font-bold">
+                <p className="text-white/70 text-[10px] mb-1 whitespace-nowrap">Price increases to $0.10 in:</p>
+                <p className="text-white text-xs font-bold whitespace-nowrap">
                   {timeRemaining.days} days {timeRemaining.hours} hours
                 </p>
                 <button 
                   className="w-full py-2 mt-2 rounded-[8px] bg-gray-700/40 text-white/50 text-[10px] font-bold cursor-not-allowed"
                 >
-                  Connect wallet first
+                  <span className="whitespace-nowrap">Connect wallet first</span>
                 </button>
               </div>
             </div>
-          ) : isPurchaseComplete ? (
-            // Purchase Complete View
+          ) : isAuthenticated && !isWhitelisted ? (
+            // Not Whitelisted View
             <div
               className="w-full h-full flex flex-col items-center justify-between py-4"
               style={{
                 transform: "translateZ(1px)",
                 transformStyle: "preserve-3d",
+                width: phoneContentWidth,
               }}
             >
               {/* Header */}
               <div className="w-full flex justify-between items-center">
                 <div className="bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] px-3 py-1 rounded-full">
-                  <p className="text-white text-xs font-bold">PHASE {currentPhase}</p>
+                  <p className="text-white text-xs font-bold whitespace-nowrap">PHASE {currentPhase}</p>
                 </div>
                 <div 
                   className="bg-red-500/20 px-3 py-1 rounded-full cursor-pointer"
                   onClick={toggleWalletConnection}
                 >
-                  <p className="text-white text-xs font-bold">Disconnect</p>
+                  <p className="text-white text-xs font-bold whitespace-nowrap">Disconnect</p>
                 </div>
               </div>
               
-              {/* Success Message */}
+              {/* Warning icon */}
+              <div className="text-center">
+                <div className="w-12 h-12 rounded-full bg-yellow-500/20 mx-auto flex items-center justify-center mb-2">
+                  <svg className="w-6 h-6 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                  </svg>
+                </div>
+                <h2 className="text-base text-white font-bold mb-1 whitespace-nowrap">Wallet Not Verified</h2>
+              </div>
+              
+              {/* Whitelist Verification */}
+              <div className="w-full bg-[#0a2541]/50 rounded-xl p-3">
+                <p className="text-white/90 text-[10px] mb-2 text-center whitespace-normal px-1">
+                  For Exclusive purposes, our early phases are only available to members of our Discord server.
+                </p>
+                
+                <ol className="text-[9px] text-white/80 space-y-1 list-decimal pl-3 mb-2">
+                  <li className="whitespace-nowrap">Join our Discord server</li>
+                  <li className="whitespace-nowrap">Go to the verification channel</li>
+                  <li className="whitespace-nowrap">Click the verify button</li>
+                  <li className="whitespace-nowrap">Fill out the form with your wallet</li>
+                  <li className="whitespace-nowrap">Confirm verification</li>
+                </ol>
+                
+                <p className="text-white/70 text-[9px] italic mb-2 whitespace-normal px-1">
+                  The process is anonymous and no one will see your wallet.
+                </p>
+              </div>
+              
+              {/* Discord button */}
+              <button 
+                onClick={openDiscordVerification}
+                className="w-full py-3 rounded-[12px] bg-indigo-600 text-white text-sm font-bold flex items-center justify-center"
+                style={{
+                  boxShadow: "0 5px 15px -5px rgba(79, 70, 229, 0.7)",
+                }}
+              >
+                <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
+                <span className="whitespace-nowrap">Join Discord</span>
+              </button>
+              
+              {/* Verify Again Button */}
+              <button 
+                onClick={checkVerificationAgain}
+                disabled={isCheckingVerification || isLoadingWhitelist}
+                className="w-full mt-2 py-2.5 rounded-[12px] bg-gradient-to-tr from-[#00C3FD]/70 via-[#0194FE]/70 to-[#0284E2]/70 text-white text-xs font-bold disabled:opacity-70"
+              >
+                {isCheckingVerification || isLoadingWhitelist ? (
+                  <>
+                    <Loader2 className="w-3 h-3 mr-1 animate-spin inline" />
+                    <span className="whitespace-nowrap">Verifying...</span>
+                  </>
+                ) : (
+                  <span className="whitespace-nowrap">Verify Again</span>
+                )}
+              </button>
+              
+              {/* Discord Link */}
+              <div className="w-full text-center">
+                <span className="text-white/60 text-[9px] whitespace-nowrap">
+                  discord.gg/ZTJ4pxDBs3
+                </span>
+              </div>
+            </div>
+          ) : isWhitelisted && isPurchaseComplete ? (
+            // Purchase Complete View (only shows if on whitelist)
+            <div
+              className="w-full h-full flex flex-col items-center justify-between py-4"
+              style={{
+                transform: "translateZ(1px)",
+                transformStyle: "preserve-3d",
+                width: phoneContentWidth,
+              }}
+            >
+              {/* Header */}
+              <div className="w-full flex justify-between items-center">
+                <div className="bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] px-3 py-1 rounded-full">
+                  <p className="text-white text-xs font-bold whitespace-nowrap">PHASE {currentPhase}</p>
+                </div>
+                <div 
+                  className="bg-red-500/20 px-3 py-1 rounded-full cursor-pointer"
+                  onClick={toggleWalletConnection}
+                >
+                  <p className="text-white text-xs font-bold whitespace-nowrap">Disconnect</p>
+                </div>
+              </div>
+              
+              {/* Success message */}
               <div className="text-center">
                 <div className="w-12 h-12 rounded-full bg-green-500/20 mx-auto flex items-center justify-center mb-2">
                   <svg className="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
                   </svg>
                 </div>
-                <h2 className="text-lg text-white font-bold mb-1">Purchase Successful!</h2>
-                <p className="text-white/70 text-xs mb-2">Transaction confirmed</p>
+                <h2 className="text-lg text-white font-bold mb-1 whitespace-nowrap">Purchase Complete!</h2>
+                <p className="text-white/70 text-xs mb-2 whitespace-nowrap">Transaction confirmed</p>
               </div>
               
               {/* Transaction Details */}
               <div className="w-full bg-[#0a2541]/50 rounded-xl p-3">
                 <div className="text-[10px] space-y-2">
                   <div className="flex justify-between text-white/70">
-                    <span>Transaction ID:</span>
+                    <span className="whitespace-nowrap">Transaction ID:</span>
                     <span className="text-white truncate w-24">
                       {transactionId?.substring(0, 8)}...{transactionId?.substring(transactionId?.length - 4)}
                     </span>
                   </div>
                   <div className="flex justify-between text-white/70">
-                    <span>Amount paid:</span>
-                    <span className="text-white">{investAmount} {selectedCurrency}</span>
+                    <span className="whitespace-nowrap">Amount paid:</span>
+                    <span className="text-white whitespace-nowrap">{investAmount} {selectedCurrency}</span>
                   </div>
                   <div className="flex justify-between text-white/70">
-                    <span>Tokens purchased:</span>
-                    <span className="text-white">{tokensToPurchase.toLocaleString()} $SHARK</span>
+                    <span className="whitespace-nowrap">Tokens purchased:</span>
+                    <span className="text-white whitespace-nowrap">{tokensToPurchase.toLocaleString()} $SHARK</span>
                   </div>
                 </div>
               </div>
@@ -564,35 +732,36 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
                   boxShadow: "0 5px 15px -5px rgba(1, 148, 254, 0.7)",
                 }}
               >
-                Buy More Tokens
+                <span className="whitespace-nowrap">Buy More Tokens</span>
               </button>
               
-              {/* Footer Info */}
+              {/* Footer Information */}
               <div className="w-full text-center">
-                <p className="text-white/70 text-[10px]">25% of tokens unlock at TGE</p>
-                <p className="text-white/70 text-[10px]">75% vest over 3 months</p>
+                <p className="text-white/70 text-[10px] whitespace-nowrap">25% of tokens unlock at TGE</p>
+                <p className="text-white/70 text-[10px] whitespace-nowrap">75% release over 3 months</p>
               </div>
             </div>
-          ) : (
-            // Wallet Connected View
+          ) : isWhitelisted ? (
+            // Wallet Connected & Whitelisted View
             <div
               className="w-full h-full flex flex-col items-center justify-between py-4"
               style={{
                 transform: "translateZ(1px)",
                 transformStyle: "preserve-3d",
+                width: phoneContentWidth,
               }}
             >
               {/* Header */}
               <div className="w-full flex justify-between items-center">
                 <div className="bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] px-3 py-1 rounded-full">
-                  <p className="text-white text-xs font-bold">PHASE {currentPhase}</p>
+                  <p className="text-white text-xs font-bold whitespace-nowrap">PHASE {currentPhase}</p>
                 </div>
                 <div 
                   className="bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] px-3 py-1 rounded-full cursor-pointer"
                   onClick={toggleWalletConnection}
                   style={{ opacity: isWalletActionInProgress ? 0.7 : 1 }}
                 >
-                  <p className="text-white text-xs font-bold">
+                  <p className="text-white text-xs font-bold whitespace-nowrap">
                     {isWalletActionInProgress ? "Processing..." : "Disconnect"}
                   </p>
                 </div>
@@ -600,8 +769,8 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
 
               {/* Title */}
               <div className="text-center w-full mt-2">
-                <h2 className="font-bold text-lg text-white mb-1">$SHARK Presale</h2>
-                <p className="text-white/50 text-xs">Current Price: ${tokenPrice}</p>
+                <h2 className="font-bold text-lg text-white mb-1 whitespace-nowrap">$SHARK Presale</h2>
+                <p className="text-white/50 text-xs whitespace-nowrap">Current Price: ${tokenPrice}</p>
               </div>
 
               {/* Currency Selection */}
@@ -614,7 +783,7 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
                       : "bg-[#0a2541]/50 text-white/50"
                   }`}
                 >
-                  SOL
+                  <span className="whitespace-nowrap">SOL</span>
                 </button>
                 <button
                   onClick={() => handleCurrencyChange("USDT")}
@@ -624,7 +793,7 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
                       : "bg-[#0a2541]/50 text-white/50"
                   }`}
                 >
-                  USDT
+                  <span className="whitespace-nowrap">USDT</span>
                 </button>
                 <button
                   onClick={() => handleCurrencyChange("USDC")}
@@ -634,15 +803,15 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
                       : "bg-[#0a2541]/50 text-white/50"
                   }`}
                 >
-                  USDC
+                  <span className="whitespace-nowrap">USDC</span>
                 </button>
               </div>
 
-              {/* Amount Input */}
+              {/* Value Input */}
               <div className="w-full bg-[#0a2541]/50 rounded-xl p-3">
                 <div className="flex justify-between items-center mb-2">
-                  <p className="text-white/70 text-[10px]">Amount to invest:</p>
-                  <p className="text-white text-xs font-bold">{investAmount} {selectedCurrency}</p>
+                  <p className="text-white/70 text-[10px] whitespace-nowrap">Amount to invest:</p>
+                  <p className="text-white text-xs font-bold whitespace-nowrap">{investAmount} {selectedCurrency}</p>
                 </div>
                 
                 <input 
@@ -660,20 +829,20 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
                 {/* Details */}
                 <div className="mt-3 text-[10px]">
                   <div className="flex justify-between text-white/70">
-                    <span>You&lsquo;ll receive:</span>
-                    <span className="text-white">{tokensToPurchase.toLocaleString()} $SHARK</span>
+                    <span className="whitespace-nowrap">You'll receive:</span>
+                    <span className="text-white whitespace-nowrap">{tokensToPurchase.toLocaleString()} $SHARK</span>
                   </div>
                   <div className="flex justify-between text-white/70 mt-1">
-                    <span>{selectedCurrency} Price:</span>
-                    <span className="text-white">${currencyPrices[selectedCurrency]?.toFixed(2) || "N/A"}</span>
+                    <span className="whitespace-nowrap">{selectedCurrency} price:</span>
+                    <span className="text-white whitespace-nowrap">${currencyPrices[selectedCurrency]?.toFixed(2) || "N/A"}</span>
                   </div>
                   <div className="flex justify-between text-white/70 mt-1">
-                    <span>Est. value at launch:</span>
-                    <span className="text-white">${potentialValue.toFixed(2)}</span>
+                    <span className="whitespace-nowrap">Est. value at launch:</span>
+                    <span className="text-white whitespace-nowrap">${potentialValue.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-white/70 mt-1">
-                    <span>Potential ROI:</span>
-                    <span className="text-green-400">+{potentialROI}%</span>
+                    <span className="whitespace-nowrap">Potential ROI:</span>
+                    <span className="text-green-400 whitespace-nowrap">+{potentialROI}%</span>
                   </div>
                 </div>
               </div>
@@ -688,21 +857,45 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
                 disabled={isProcessing}
               >
                 {isProcessing ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-1 animate-spin inline" />
-                    Processing...
-                  </>
+                  <div className="flex items-center justify-center">
+                    <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                    <span className="whitespace-nowrap">Processing...</span>
+                  </div>
                 ) : (
-                  `Buy with ${investAmount} ${selectedCurrency}`
+                  <span className="whitespace-nowrap">{`Buy with ${investAmount} ${selectedCurrency}`}</span>
                 )}
               </button>
 
-              {/* Price Increase Info */}
+              {/* Price increase info */}
               <div className="w-full text-center">
-                <p className="text-white/70 text-[10px]">Price increases to $0.10 in:</p>
-                <p className="text-white text-xs font-bold">
+                <p className="text-white/70 text-[10px] whitespace-nowrap">Price increases to $0.10 in:</p>
+                <p className="text-white text-xs font-bold whitespace-nowrap">
                   {timeRemaining.days} days {timeRemaining.hours} hours
                 </p>
+              </div>
+            </div>
+          ) : (
+            // Fallback view (shouldn't get here, but just in case)
+            <div
+              className="w-full h-full flex flex-col items-center justify-center py-4"
+              style={{
+                transform: "translateZ(1px)",
+                transformStyle: "preserve-3d",
+                width: phoneContentWidth,
+              }}
+            >
+              <div className="text-center">
+                <div className="w-12 h-12 rounded-full bg-blue-500/20 mx-auto flex items-center justify-center mb-2">
+                  <Loader2 className="w-6 h-6 text-blue-400 animate-spin" />
+                </div>
+                <h2 className="text-base text-white font-bold mb-1 whitespace-nowrap">Checking Status</h2>
+                <p className="text-white/70 text-xs mb-4 whitespace-nowrap">Please wait while we verify your status</p>
+                <button 
+                  onClick={toggleWalletConnection}
+                  className="px-4 py-2 bg-red-500/20 text-white text-xs rounded-full mt-4"
+                >
+                  <span className="whitespace-nowrap">Disconnect</span>
+                </button>
               </div>
             </div>
           )}
@@ -714,7 +907,7 @@ export default function Phone3D({ presaleData }: Phone3DProps) {
           style={{ transformStyle: "preserve-3d" }}
         ></div>
 
-        {/* Light reflection on glass */}
+        {/* Glass light reflection */}
         <div
           className="absolute top-0 left-0 right-0 h-[100px] bg-gradient-to-b from-white to-transparent opacity-[0.03] rounded-t-[30px]"
           style={{ transformStyle: "preserve-3d" }}

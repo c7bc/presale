@@ -1,6 +1,5 @@
 "use client";
-
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import Header from "@/components/header";
 import Hero from "@/components/hero";
 import AboutUs from "@/components/AboutUs";
@@ -16,6 +15,22 @@ import Footer from "@/components/Footer";
 import SharkBackground from "@/components/SharkBackground";
 import dynamic from "next/dynamic";
 import { usePresaleData } from "@/hooks/usePresaleData";
+import { useAuth } from "@/hooks/useAuth";
+
+// Define interface for user presale stats
+interface UserPresaleStats {
+  totalPurchases: number;
+  totalTokens: number;
+  purchases: Array<any>;
+  purchasesByPhase: Record<string, Array<any>>;
+  presaleNfts: Array<any>;
+}
+
+// Interface para o status de whitelist
+interface WhitelistStatus {
+  verified: boolean;
+  message: string;
+}
 
 // Import wallet providers (without SSR)
 const WalletProvider = dynamic(
@@ -27,33 +42,156 @@ const WalletProvider = dynamic(
 
 export default function Home() {
   const { presaleData, isLoading, error } = usePresaleData();
+  const { isAuthenticated, token } = useAuth();
   const [userTokens, setUserTokens] = useState(0);
+  const [userPresaleStats, setUserPresaleStats] = useState<UserPresaleStats | null>(null);
+  const [isLoadingUserStats, setIsLoadingUserStats] = useState(false);
+  const [userStatsError, setUserStatsError] = useState<string | null>(null);
+  
+  // Estado para o status de whitelist
+  const [whitelistStatus, setWhitelistStatus] = useState<WhitelistStatus | null>(null);
+  const [isLoadingWhitelist, setIsLoadingWhitelist] = useState(false);
+  const [whitelistError, setWhitelistError] = useState<string | null>(null);
+  
+  // Função para verificar o status da whitelist (pode ser chamada novamente quando necessário)
+  const checkWhitelistStatus = useCallback(async () => {
+    if (!isAuthenticated || !token) {
+      console.log("User not authenticated or no token available, skipping whitelist verification");
+      return null;
+    }
 
-  // Fetch user tokens from localStorage or API on client-side
-  useEffect(() => {
-    const fetchUserTokens = async () => {
-      // Try to get from localStorage first
-      const storedTokens = localStorage.getItem('userTokens');
+    setIsLoadingWhitelist(true);
+    setWhitelistError(null);
+    
+    console.log("Starting whitelist verification...");
+
+    try {
+      const apiUrl = '/api/presale/whitelist-verification';
+      console.log("Fetching whitelist status from:", apiUrl);
       
-      if (storedTokens) {
-        setUserTokens(Number(storedTokens));
-      } else {
-        // If we have authentication, we could fetch from API
-        // If the user has connected wallet, we could fetch their token balance
-        try {
-          // For demo purposes, setting a random number
-          // In production, you would fetch this from your API
-          const randomTokens = Math.floor(Math.random() * 100000) + 5000;
-          setUserTokens(randomTokens);
-          localStorage.setItem('userTokens', randomTokens.toString());
-        } catch (error) {
-          console.error("Error fetching user tokens:", error);
+      const response = await fetch(apiUrl, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
         }
-      }
-    };
+      });
 
-    fetchUserTokens();
-  }, []);
+      console.log("Whitelist verification response status:", response.status);
+      
+      if (!response.ok) {
+        throw new Error(`Failed to verify whitelist status: ${response.status} ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log("Whitelist verification data received:", data);
+      setWhitelistStatus(data);
+      return data;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
+      setWhitelistError(errorMessage);
+      console.error("Error verifying whitelist status:", errorMessage);
+      return null;
+    } finally {
+      setIsLoadingWhitelist(false);
+      console.log("Whitelist verification completed");
+    }
+  }, [isAuthenticated, token]);
+  
+  // Nova função para atualizar tokens do usuário
+  const updateUserTokens = useCallback(async (forceRefresh = false) => {
+    // Se não estiver autenticado, não faz sentido buscar
+    if (!isAuthenticated || !token) {
+      console.log("Not authenticated, skipping token update");
+      return;
+    }
+
+    // Se estamos forçando uma atualização ou se não temos dados
+    if (forceRefresh || !userPresaleStats) {
+      await fetchUserPresaleStats();
+    }
+  }, [isAuthenticated, token, userPresaleStats]);
+
+  // Fetch user presale stats if user is authenticated
+  const fetchUserPresaleStats = useCallback(async () => {
+    if (!isAuthenticated || !token) {
+      console.log("User not authenticated or no token available, skipping user stats fetch");
+      return;
+    }
+
+    setIsLoadingUserStats(true);
+    setUserStatsError(null);
+    
+    console.log("Starting user stats fetch...");
+    console.log("Auth token available:", !!token);
+
+    try {
+      // IMPORTANTE: Usamos a API intermediária correta
+      const apiUrl = '/api/presale/user-status';
+      console.log("Fetching from:", apiUrl);
+      
+      const response = await fetch(apiUrl, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      console.log("Response status:", response.status);
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch user presale stats: ${response.status} ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log("User presale stats data received:", data);
+      setUserPresaleStats(data);
+
+      // Update userTokens with totalTokens from presale stats
+      if (data.totalTokens !== undefined) {
+        console.log(`Updating user tokens: ${data.totalTokens}`);
+        setUserTokens(data.totalTokens);
+        localStorage.setItem('userTokens', data.totalTokens.toString());
+      } else {
+        console.log("No totalTokens found in user stats data");
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
+      setUserStatsError(errorMessage);
+      console.error("Error fetching user presale stats:", errorMessage);
+    } finally {
+      setIsLoadingUserStats(false);
+      console.log("User stats fetch completed");
+    }
+  }, [isAuthenticated, token]);
+
+  // Usar o useEffect com a nova função
+  useEffect(() => {
+    fetchUserPresaleStats();
+  }, [fetchUserPresaleStats]);
+
+  // Verificar status da whitelist quando o usuário está autenticado
+  useEffect(() => {
+    if (isAuthenticated && token) {
+      checkWhitelistStatus();
+    } else {
+      // Reset whitelist status if not authenticated
+      setWhitelistStatus(null);
+    }
+  }, [isAuthenticated, token, checkWhitelistStatus]);
+
+  // Fetch user tokens from localStorage on mount
+  useEffect(() => {
+    // If not authenticated, try to get tokens from localStorage
+    if (!isAuthenticated) {
+      const storedTokens = localStorage.getItem('userTokens');
+      if (storedTokens) {
+        console.log("Loading tokens from localStorage:", storedTokens);
+        setUserTokens(Number(storedTokens));
+      }
+    }
+  }, [isAuthenticated]);
 
   // Handle error state (optional)
   if (error) {
@@ -63,10 +201,7 @@ export default function Home() {
   return (
     <WalletProvider>
       <div className="min-h-screen w-full max-w-7xl mx-auto px-3 sm:px-4 relative">
-        {/* First blur effect */}
-        <div className="absolute w-[593px] h-[652px] left-[-700px] top-[-400px] blur-[100px] rotate-[6.58deg] bg-gradient-to-br from-[#0194FE] to-transparent opacity-40"></div>
-
-        {/* SVG-like light effect */}
+        {/* First blur effect and other background elements */}
         <div
           className="fixed w-screen h-screen left-1/2 top-0 -translate-x-1/2 overflow-hidden opacity-90 pointer-events-none"
           style={{
@@ -79,19 +214,34 @@ export default function Home() {
           }}
         ></div>
 
-        {/* Add SharkBackground component with z-index to position it behind content */}
         <div className="fixed inset-0 z-[-1] pointer-events-none">
           <SharkBackground />
         </div>
 
         <Header />
-        <Hero presaleData={presaleData} />
-        <AboutUs userTokens={userTokens} />
+        <Hero 
+          presaleData={presaleData} 
+          isAuthenticated={isAuthenticated}
+          userTokens={userTokens}
+          whitelistStatus={whitelistStatus} 
+          isLoadingWhitelist={isLoadingWhitelist}
+          checkWhitelistStatus={checkWhitelistStatus}
+        />
+        <AboutUs 
+          userTokens={userTokens} 
+          isAuthenticated={isAuthenticated} 
+        />
         <TokenPresale presaleData={presaleData} />
-        <TokenCTA presaleData={presaleData} />
+        <TokenCTA 
+        isAuthenticated={isAuthenticated}
+          presaleData={presaleData} 
+          whitelistStatus={whitelistStatus}
+          isLoadingWhitelist={isLoadingWhitelist}
+          checkWhitelistStatus={checkWhitelistStatus}
+        />
         <Tokenomics />
         <VestingInfo />
-        <InvestorBenefits />
+        <InvestorBenefits presaleData={presaleData} />
         <Showcase />
         <Roadmap />
         <FAQ />

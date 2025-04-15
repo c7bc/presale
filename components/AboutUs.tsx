@@ -6,14 +6,37 @@ import Image from "next/image";
 
 interface AboutUsProps {
   userTokens?: number; // The number of tokens the user has purchased
+  isAuthenticated?: boolean; // Whether the user is authenticated
 }
 
-export default function AboutUs({ userTokens = 0 }: AboutUsProps) {
+export default function AboutUs({ userTokens = 0, isAuthenticated = false }: AboutUsProps) {
   const [mounted, setMounted] = useState(false);
+  const [localTokens, setLocalTokens] = useState<number>(userTokens);
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+    
+    // Se não estiver autenticado, pode tentar buscar tokens do localStorage
+    if (!isAuthenticated) {
+      try {
+        const storedTokens = localStorage.getItem('userTokens');
+        if (storedTokens) {
+          console.log("AboutUs: Loading tokens from localStorage:", storedTokens);
+          setLocalTokens(Number(storedTokens));
+        }
+      } catch (error) {
+        console.error("Error reading from localStorage:", error);
+      }
+    } else {
+      // Se estiver autenticado, use os tokens da prop
+      setLocalTokens(userTokens);
+    }
+  }, [isAuthenticated, userTokens]);
+
+  // Atualiza localTokens quando userTokens mudar
+  useEffect(() => {
+    setLocalTokens(userTokens);
+  }, [userTokens]);
 
   const handleScrollToTokenCTA = () => {
     const tokenCTASection = document.getElementById("token-cta-section");
@@ -22,7 +45,8 @@ export default function AboutUs({ userTokens = 0 }: AboutUsProps) {
     }
   };
 
-  const formattedTokens = userTokens.toLocaleString();
+  // Formata os tokens apenas se houver tokens para exibir
+  const formattedTokens = localTokens > 0 ? localTokens.toLocaleString() : "0";
 
   return (
     <div className="relative w-full min-h-screen">
@@ -42,16 +66,25 @@ export default function AboutUs({ userTokens = 0 }: AboutUsProps) {
               endColor="#26DDFF"
             />
 
-            {/* Conteúdo do painel */}
+            {/* Conteúdo do painel - alterado baseado no estado de autenticação */}
             <div className="relative z-10 p-6 sm:p-8 md:p-12">
               <h2 className="text-3xl md:text-4xl font-semibold text-white mt-4 text-center">
-                Your $SHARK Tokens
+                {isAuthenticated ? "Your $SHARK Tokens" : "Join the Community"}
               </h2>
               <div className="text-white/90 text-center">
-                <p className="mb-6 font-bold text-lg">
-                  <span className="text-gray-500"> total owned: </span> 
-                  <span className="text-[#26DDFF]">{formattedTokens}</span>
-                </p>
+                {isAuthenticated ? (
+                  // Conteúdo quando usuário está autenticado
+                  <p className="mb-6 font-bold text-lg">
+                    <span className="text-gray-500"> total owned: </span> 
+                    <span className="text-[#26DDFF]">{formattedTokens}</span>
+                  </p>
+                ) : (
+                  // Conteúdo quando usuário NÃO está autenticado
+                  <p className="mb-6 font-bold text-lg">
+                    <span className="text-gray-500"> Presale Status: </span> 
+                    <span className="text-[#26DDFF]">Active</span>
+                  </p>
+                )}
 
                 {/* Container for circle and decorative SVG elements */}
                 <div className="flex justify-center mb-20">
@@ -91,7 +124,7 @@ export default function AboutUs({ userTokens = 0 }: AboutUsProps) {
                 </div>
 
                 <CTAButton 
-                  text="BUY $SHARK" 
+                  text={isAuthenticated ? "BUY MORE $SHARK" : "START BUYING"} 
                   className="mx-auto" 
                   onClick={handleScrollToTokenCTA}
                 />

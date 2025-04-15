@@ -3,6 +3,7 @@
 import React from "react";
 import DecorativeCircleSVG from "./DecorativeCircleSVG";
 import CTAButton from "./CTAButton";
+import { PresaleData } from "@/hooks/usePresaleData";
 import {
   CheckCircle2,
   TrendingUp,
@@ -15,7 +16,11 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-export default function InvestorBenefits() {
+interface InvestorBenefitsProps {
+  presaleData: PresaleData;
+}
+
+export default function InvestorBenefits({ presaleData }: InvestorBenefitsProps) {
   // Benefits data
   const benefits = [
     {
@@ -62,6 +67,97 @@ export default function InvestorBenefits() {
       tokenCTASection.scrollIntoView({ behavior: "smooth" });
     }
   };
+  
+  // Get phases dynamically based on what's available
+  const phases = presaleData?.allPhases || [];
+  const sortedPhases = [...phases].sort((a, b) => a.phase_number - b.phase_number);
+  
+  // Get first phase (if exists)
+  const firstPhase = sortedPhases.length > 0 ? sortedPhases[0] : null;
+  
+  // Get last phase (if exists)
+  const lastPhase = sortedPhases.length > 1 ? sortedPhases[sortedPhases.length - 1] : null;
+  
+  // Get middle phase (for cases with 3+ phases)
+  const middlePhase = sortedPhases.length >= 3 
+    ? sortedPhases[Math.floor(sortedPhases.length / 2)] 
+    : null;
+  
+  // Determine which phases to display
+  let displayPhases = [];
+  
+  if (sortedPhases.length === 0) {
+    // No phases from API, use default values
+    displayPhases = [
+      { name: "Phase 1", price: 0.01, isFirst: true, isMiddle: false, isLast: false }
+    ];
+  } else if (sortedPhases.length === 1) {
+    // Only 1 phase from API, show just that phase
+    displayPhases = [
+      { 
+        name: firstPhase.name, 
+        price: firstPhase.token_price, 
+        isFirst: true, 
+        isMiddle: false, 
+        isLast: true  // It's both first and last when there's only one
+      }
+    ];
+  } else if (sortedPhases.length === 2) {
+    // 2 phases from API, show both
+    displayPhases = [
+      { 
+        name: firstPhase.name, 
+        price: firstPhase.token_price, 
+        isFirst: true, 
+        isMiddle: false, 
+        isLast: false 
+      },
+      { 
+        name: lastPhase.name, 
+        price: lastPhase.token_price, 
+        isFirst: false, 
+        isMiddle: false, 
+        isLast: true 
+      }
+    ];
+  } else if (sortedPhases.length >= 3) {
+    // 3+ phases from API, show first, middle, and last
+    displayPhases = [
+      { 
+        name: firstPhase.name, 
+        price: firstPhase.token_price, 
+        isFirst: true, 
+        isMiddle: false, 
+        isLast: false 
+      },
+      { 
+        name: middlePhase.name, 
+        price: middlePhase.token_price, 
+        isFirst: false, 
+        isMiddle: true, 
+        isLast: false 
+      },
+      { 
+        name: lastPhase.name, 
+        price: lastPhase.token_price, 
+        isFirst: false, 
+        isMiddle: false, 
+        isLast: true 
+      }
+    ];
+  }
+
+  // Calculate potential ROI based on first and last price
+  let potentialROI = "100x"; // Default fallback
+  if (displayPhases.length >= 2) {
+    const firstPrice = displayPhases[0].price;
+    const lastPrice = displayPhases[displayPhases.length - 1].price;
+    const multiplier = Math.floor(lastPrice / firstPrice);
+    potentialROI = `${multiplier}x`;
+  } else if (displayPhases.length === 1) {
+    // If there's only one phase, we don't really have a ROI to calculate
+    potentialROI = "TBD";
+  }
 
   return (
     <section className="relative w-full py-10 md:py-20">
@@ -113,134 +209,78 @@ export default function InvestorBenefits() {
             </h3>
 
             <div className="relative py-4 md:py-8">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-4 relative z-[10]">
-                {/* Phase 1 */}
-                <div className="flex flex-col items-center">
-                  <div className="relative mb-4 md:mb-8 z-[20]">
-                    <DecorativeCircleSVG
-                      circleSize={60}
-                      svgScale={1.5}
-                      topPosition="40%"
-                      leftPosition="40%"
-                      primaryStartColor="#004DF4"
-                      primaryEndColor="#00C3FD"
-                      secondaryStartColor="#26BAD8"
-                      secondaryEndColor="#1C3D71"
-                      circleStartColor="#00C3FD"
-                      circleEndColor="rgba(255, 255, 255, 0)"
-                      className="z-[25]"
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center z-[30]">
-                      <TrendingUp className="w-5 h-5 md:w-6 md:h-6 text-white" />
-                    </div>
-                    
-                    {/* Connector for Phase 1 - Only visible on desktop */}
-                    <div className="absolute right-[-300px] top-1/2 transform -translate-y-1/2 z-[15] hidden md:flex connector-phase-1">
-                      {/* Gradient line with dots is styled in the CSS */}
-                      <div className="relative h-[2px] flex-grow connector-line">
-                        {/* Dots are generated in CSS */}
+              <div className={`grid grid-cols-1 md:grid-cols-${displayPhases.length} gap-8 md:gap-4 relative z-[10]`}>
+                {displayPhases.map((phase, index) => (
+                  <div key={index} className="flex flex-col items-center">
+                    <div className="relative mb-4 md:mb-8 z-[20]">
+                      <DecorativeCircleSVG
+                        circleSize={60}
+                        svgScale={1.5}
+                        topPosition="40%"
+                        leftPosition="40%"
+                        primaryStartColor={phase.isFirst ? "#004DF4" : phase.isMiddle ? "#004DF4" : "#0194FE"}
+                        primaryEndColor={phase.isFirst ? "#00C3FD" : phase.isMiddle ? "#0194FE" : "#26DDFF"}
+                        secondaryStartColor="#26BAD8"
+                        secondaryEndColor="#1C3D71"
+                        circleStartColor={phase.isFirst ? "#00C3FD" : phase.isMiddle ? "#0194FE" : "#26DDFF"}
+                        circleEndColor="rgba(255, 255, 255, 0)"
+                        className="z-[25]"
+                      />
+                      <div className="absolute inset-0 flex items-center justify-center z-[30]">
+                        {phase.isFirst ? (
+                          <TrendingUp className="w-5 h-5 md:w-6 md:h-6 text-white" />
+                        ) : phase.isMiddle ? (
+                          <BarChart3 className="w-5 h-5 md:w-6 md:h-6 text-white" />
+                        ) : (
+                          <Rocket className="w-5 h-5 md:w-6 md:h-6 text-white" />
+                        )}
                       </div>
                       
-                      {/* Circle with arrow icon */}
-                      <div className="flex-shrink-0 ml-1 w-[22px] h-[22px] rounded-full flex items-center justify-center connector-circle-1">
-                        <ChevronRight size={14} className="text-white" />
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-xs md:text-sm text-white/60 mb-1">Phase 1</div>
-                    <div className="text-xl md:text-2xl font-bold text-white">$0.01</div>
-                    <div className="text-xs text-white/50 mt-1">
-                      Current Price
-                    </div>
-                  </div>
-                </div>
-
-                {/* Phase 3 */}
-                <div className="flex flex-col items-center">
-                  <div className="relative mb-4 md:mb-8 z-[20]">
-                    <DecorativeCircleSVG
-                      circleSize={60}
-                      svgScale={1.5}
-                      topPosition="40%"
-                      leftPosition="40%"
-                      primaryStartColor="#004DF4"
-                      primaryEndColor="#0194FE"
-                      secondaryStartColor="#26BAD8"
-                      secondaryEndColor="#1C3D71"
-                      circleStartColor="#0194FE"
-                      circleEndColor="rgba(255, 255, 255, 0)"
-                      className="z-[25]"
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center z-[30]">
-                      <BarChart3 className="w-5 h-5 md:w-6 md:h-6 text-white" />
+                      {/* Connector for Phase (except last) */}
+                      {index < displayPhases.length - 1 && (
+                        <div className="absolute right-[-300px] top-1/2 transform -translate-y-1/2 z-[15] hidden md:flex connector-phase-1">
+                          <div className="relative h-[2px] flex-grow connector-line">
+                            {/* Dots are generated in CSS */}
+                          </div>
+                          
+                          <div className={`flex-shrink-0 ml-1 w-[22px] h-[22px] rounded-full flex items-center justify-center ${index === 0 ? 'connector-circle-1' : 'connector-circle-2'}`}>
+                            <ChevronRight size={14} className="text-white" />
+                          </div>
+                        </div>
+                      )}
                     </div>
                     
-                    {/* Connector for Phase 3 - Only visible on desktop */}
-                    <div className="absolute right-[-300px] top-1/2 transform -translate-y-1/2 z-[15] hidden md:flex connector-phase-2">
-                      {/* Gradient line with dots is styled in the CSS */}
-                      <div className="relative h-[2px] flex-grow connector-line">
-                        {/* Dots are generated in CSS */}
+                    <div className="text-center">
+                      <div className="text-xs md:text-sm text-white/60 mb-1">
+                        {phase.name}
+                        {phase.isLast && sortedPhases.length > 1 ? " (Launch Price)" : ""}
                       </div>
-                      
-                      {/* Circle with arrow icon */}
-                      <div className="flex-shrink-0 ml-1 w-[22px] h-[22px] rounded-full flex items-center justify-center connector-circle-2">
-                        <ChevronRight size={14} className="text-white" />
+                      <div className="text-xl md:text-2xl font-bold text-white">
+                        ${phase.price}
+                      </div>
+                      <div className="text-xs text-white/50 mt-1">
+                        {!phase.isFirst && displayPhases.length > 1 && 
+                          `${Math.floor(phase.price / displayPhases[0].price)}x from ${displayPhases[0].name}`
+                        }
+                        {phase.isFirst && "Current Price"}
                       </div>
                     </div>
                   </div>
-                  <div className="text-center">
-                    <div className="text-xs md:text-sm text-white/60 mb-1">Phase 3</div>
-                    <div className="text-xl md:text-2xl font-bold text-white">$0.50</div>
-                    <div className="text-xs text-white/50 mt-1">
-                      50x from Phase 1
-                    </div>
-                  </div>
-                </div>
-
-                {/* Launch Price */}
-                <div className="flex flex-col items-center">
-                  <div className="relative mb-4 md:mb-8 z-[20]">
-                    <DecorativeCircleSVG
-                      circleSize={60}
-                      svgScale={1.5}
-                      topPosition="40%"
-                      leftPosition="40%"
-                      primaryStartColor="#0194FE"
-                      primaryEndColor="#26DDFF"
-                      secondaryStartColor="#26BAD8"
-                      secondaryEndColor="#1C3D71"
-                      circleStartColor="#26DDFF"
-                      circleEndColor="rgba(255, 255, 255, 0)"
-                      className="z-[25]"
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center z-[30]">
-                      <Rocket className="w-5 h-5 md:w-6 md:h-6 text-white" />
-                    </div>
-                    {/* No connector for the last phase */}
-                  </div>
-                  <div className="text-center">
-                    <div className="text-xs md:text-sm text-white/60 mb-1">
-                      Launch Price
-                    </div>
-                    <div className="text-xl md:text-2xl font-bold text-white">$1.00+</div>
-                    <div className="text-xs text-white/50 mt-1">
-                      100x+ from Phase 1
-                    </div>
-                  </div>
-                </div>
+                ))}
               </div>
 
-              <div className="mt-8 md:mt-12 text-center">
-                <p className="text-lg md:text-xl text-[#26DDFF] font-medium">
-                  Early investors from Phase 1 could see up to 100x returns at
-                  launch price
-                </p>
-                <p className="text-xs md:text-sm text-white/70 mt-2">
-                  Based on projected market demand and comparable token
-                  performance in the DeFi gaming sector
-                </p>
-              </div>
+              {displayPhases.length > 1 && (
+                <div className="mt-8 md:mt-12 text-center">
+                  <p className="text-lg md:text-xl text-[#26DDFF] font-medium">
+                    Early investors from {displayPhases[0].name} could see up to {potentialROI} returns at
+                    launch price
+                  </p>
+                  <p className="text-xs md:text-sm text-white/70 mt-2">
+                    Based on projected market demand and comparable token
+                    performance in the DeFi gaming sector
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="mt-8 md:mt-12 flex justify-center">

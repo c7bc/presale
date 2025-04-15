@@ -4,13 +4,36 @@ import Phone3D from "./Phone3D";
 import CTAButton from "./CTAButton";
 import { PresaleData } from "@/hooks/usePresaleData";
 
-export default function Hero({ presaleData }: { presaleData: PresaleData }) {
+interface HeroProps {
+  presaleData: PresaleData;
+  isAuthenticated?: boolean;
+  userTokens?: number;
+  whitelistStatus?: {
+    verified: boolean;
+    message: string;
+  } | null;
+  isLoadingWhitelist?: boolean;
+  checkWhitelistStatus?: () => Promise<any>;
+}
+
+export default function Hero({
+  presaleData,
+  isAuthenticated = false,
+  userTokens = 0,
+  whitelistStatus = null,
+  isLoadingWhitelist = false,
+  checkWhitelistStatus
+}: HeroProps) {
   const handleScrollToTokenCTA = () => {
     const tokenCTASection = document.getElementById("token-cta-section");
     if (tokenCTASection) {
       tokenCTASection.scrollIntoView({ behavior: "smooth" });
     }
   };
+
+  // Verificamos se o usuário está na whitelist (se autenticado e verificado)
+  const isWhitelisted = isAuthenticated && whitelistStatus?.verified === true;
+  
   return (
     <section className="relative w-full min-h-[calc(100vh-80px)] py-2 md:py-16">
       
@@ -69,22 +92,30 @@ export default function Hero({ presaleData }: { presaleData: PresaleData }) {
               LoanShark
             </h1>
             <h2 className="font-bold text-xl md:text-4xl lg:text-6xl text-white leading-tight">
-              JOIN THE FUTURE <br className="hidden md:block" /> OF DEFI GAME
+              JOIN THE FUTURE <br className="hidden md:block" /> OF DEFI GAMING
             </h2>
 
             <div className="w-full max-w-[541px] h-[4px] rounded-[23.5px] shadow-[0px_16px_30px_#003861] bg-gradient-to-r from-[rgba(0,195,253,0.02)] via-[#00C3FD] to-[rgba(1,148,254,0)]"></div>
 
             <div className="pt-4 md:pt-8">
-              <CTAButton text="BUY $SHARK NOW"
-              onClick={handleScrollToTokenCTA}
+              <CTAButton 
+                text="BUY $SHARK NOW" 
+                onClick={handleScrollToTokenCTA}
               />
             </div>
           </div>
 
-          {/* Phone Display - Now passing presaleData */}
+          {/* Phone Display - Now passing all new props */}
           <div className="flex justify-center lg:justify-end">
             <div className="w-full max-w-[300px]">
-              <Phone3D presaleData={presaleData} />
+              <Phone3D 
+                presaleData={presaleData} 
+                isAuthenticated={isAuthenticated}
+                userTokens={userTokens}
+                whitelistStatus={whitelistStatus}
+                isLoadingWhitelist={isLoadingWhitelist}
+                checkWhitelistStatus={checkWhitelistStatus}
+              />
             </div>
           </div>
         </div>
