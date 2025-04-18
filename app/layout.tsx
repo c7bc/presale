@@ -4,6 +4,7 @@ import { Poppins } from "next/font/google";
 import "./globals.css";
 import SharkBackground from "../components/SharkBackground";
 import ClientProviders from "../components/client-providers";
+import { Toaster } from 'react-hot-toast';
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -45,6 +46,7 @@ export default function RootLayout({
         <ClientProviders>
           <SharkBackground />
           <div className="relative z-10">
+            <Toaster position="bottom-center" />
             {children}
           </div>
         </ClientProviders>

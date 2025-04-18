@@ -17,13 +17,33 @@ import dynamic from "next/dynamic";
 import { usePresaleData } from "@/hooks/usePresaleData";
 import { useAuth } from "@/hooks/useAuth";
 
+// Define interfaces for purchase data
+interface Purchase {
+  id: string;
+  phaseId: string;
+  amount: number;
+  paymentCurrency: string;
+  paymentAmount: number;
+  timestamp: string;
+  transactionId: string;
+}
+
+// Define interface for NFT rewards
+interface PresaleNFT {
+  id: string;
+  name: string;
+  tier: string;
+  imageUrl?: string;
+  benefits: string[];
+}
+
 // Define interface for user presale stats
 interface UserPresaleStats {
   totalPurchases: number;
   totalTokens: number;
-  purchases: Array<any>;
-  purchasesByPhase: Record<string, Array<any>>;
-  presaleNfts: Array<any>;
+  purchases: Array<Purchase>;
+  purchasesByPhase: Record<string, Array<Purchase>>;
+  presaleNfts: Array<PresaleNFT>;
 }
 
 // Interface para o status de whitelist
@@ -41,8 +61,8 @@ const WalletProvider = dynamic(
 );
 
 export default function Home() {
-  const { presaleData, isLoading, error } = usePresaleData();
-  const { isAuthenticated, token } = useAuth();
+  const { presaleData, isLoading: isLoadingPresaleData, error } = usePresaleData();
+  const { isAuthenticated, token, isAuthenticating } = useAuth();
   const [userTokens, setUserTokens] = useState(0);
   const [userPresaleStats, setUserPresaleStats] = useState<UserPresaleStats | null>(null);
   const [isLoadingUserStats, setIsLoadingUserStats] = useState(false);
@@ -52,6 +72,60 @@ export default function Home() {
   const [whitelistStatus, setWhitelistStatus] = useState<WhitelistStatus | null>(null);
   const [isLoadingWhitelist, setIsLoadingWhitelist] = useState(false);
   const [whitelistError, setWhitelistError] = useState<string | null>(null);
+  
+  // Fetch user presale stats if user is authenticated
+  const fetchUserPresaleStats = useCallback(async () => {
+    if (!isAuthenticated || !token) {
+      console.log("User not authenticated or no token available, skipping user stats fetch");
+      return;
+    }
+
+    setIsLoadingUserStats(true);
+    setUserStatsError(null);
+    
+    console.log("Starting user stats fetch...");
+    console.log("Auth token available:", !!token);
+
+    try {
+      // IMPORTANTE: Usamos a API intermediária correta
+      const apiUrl = '/api/presale/user-status';
+      console.log("Fetching from:", apiUrl);
+      
+      const response = await fetch(apiUrl, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      console.log("Response status:", response.status);
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch user presale stats: ${response.status} ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log("User presale stats data received:", data);
+      setUserPresaleStats(data);
+
+      // Update userTokens with totalTokens from presale stats
+      if (data.totalTokens !== undefined) {
+        console.log(`Updating user tokens: ${data.totalTokens}`);
+        setUserTokens(data.totalTokens);
+        localStorage.setItem('userTokens', data.totalTokens.toString());
+      } else {
+        console.log("No totalTokens found in user stats data");
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
+      setUserStatsError(errorMessage);
+      console.error("Error fetching user presale stats:", errorMessage);
+    } finally {
+      setIsLoadingUserStats(false);
+      console.log("User stats fetch completed");
+    }
+  }, [isAuthenticated, token]);
   
   // Função para verificar o status da whitelist (pode ser chamada novamente quando necessário)
   const checkWhitelistStatus = useCallback(async () => {
@@ -110,61 +184,7 @@ export default function Home() {
     if (forceRefresh || !userPresaleStats) {
       await fetchUserPresaleStats();
     }
-  }, [isAuthenticated, token, userPresaleStats]);
-
-  // Fetch user presale stats if user is authenticated
-  const fetchUserPresaleStats = useCallback(async () => {
-    if (!isAuthenticated || !token) {
-      console.log("User not authenticated or no token available, skipping user stats fetch");
-      return;
-    }
-
-    setIsLoadingUserStats(true);
-    setUserStatsError(null);
-    
-    console.log("Starting user stats fetch...");
-    console.log("Auth token available:", !!token);
-
-    try {
-      // IMPORTANTE: Usamos a API intermediária correta
-      const apiUrl = '/api/presale/user-status';
-      console.log("Fetching from:", apiUrl);
-      
-      const response = await fetch(apiUrl, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      console.log("Response status:", response.status);
-      
-      if (!response.ok) {
-        throw new Error(`Failed to fetch user presale stats: ${response.status} ${response.statusText}`);
-      }
-      
-      const data = await response.json();
-      console.log("User presale stats data received:", data);
-      setUserPresaleStats(data);
-
-      // Update userTokens with totalTokens from presale stats
-      if (data.totalTokens !== undefined) {
-        console.log(`Updating user tokens: ${data.totalTokens}`);
-        setUserTokens(data.totalTokens);
-        localStorage.setItem('userTokens', data.totalTokens.toString());
-      } else {
-        console.log("No totalTokens found in user stats data");
-      }
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
-      setUserStatsError(errorMessage);
-      console.error("Error fetching user presale stats:", errorMessage);
-    } finally {
-      setIsLoadingUserStats(false);
-      console.log("User stats fetch completed");
-    }
-  }, [isAuthenticated, token]);
+  }, [isAuthenticated, token, userPresaleStats, fetchUserPresaleStats]);
 
   // Usar o useEffect com a nova função
   useEffect(() => {
@@ -180,6 +200,20 @@ export default function Home() {
       setWhitelistStatus(null);
     }
   }, [isAuthenticated, token, checkWhitelistStatus]);
+
+  // NEW: Track authentication status changes to proactively fetch user data
+  useEffect(() => {
+    // If authentication just completed and we have a token
+    if (isAuthenticated && token && !isAuthenticating) {
+      console.log("Authentication completed, proactively fetching user data");
+      
+      // Fetch user presale stats immediately
+      fetchUserPresaleStats();
+      
+      // Check whitelist status immediately
+      checkWhitelistStatus();
+    }
+  }, [isAuthenticated, token, isAuthenticating, fetchUserPresaleStats, checkWhitelistStatus]);
 
   // Fetch user tokens from localStorage on mount
   useEffect(() => {
@@ -200,6 +234,7 @@ export default function Home() {
 
   return (
     <WalletProvider>
+      
       <div className="min-h-screen w-full max-w-7xl mx-auto px-3 sm:px-4 relative">
         {/* First blur effect and other background elements */}
         <div
@@ -233,11 +268,12 @@ export default function Home() {
         />
         <TokenPresale presaleData={presaleData} />
         <TokenCTA 
-        isAuthenticated={isAuthenticated}
+          isAuthenticated={isAuthenticated}
           presaleData={presaleData} 
           whitelistStatus={whitelistStatus}
           isLoadingWhitelist={isLoadingWhitelist}
           checkWhitelistStatus={checkWhitelistStatus}
+          onPurchaseComplete={updateUserTokens}
         />
         <Tokenomics />
         <VestingInfo />

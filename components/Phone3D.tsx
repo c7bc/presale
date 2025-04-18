@@ -1,18 +1,13 @@
 "use client";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { Connection, Transaction, clusterApiUrl } from "@solana/web3.js";
+import { Transaction } from "@solana/web3.js";
 import { useAuth } from "../hooks/useAuth";
 import { Loader2, ExternalLink } from "lucide-react";
 import { PresaleData } from "@/hooks/usePresaleData";
-
-// List of alternative RPC endpoints
-const RPC_ENDPOINTS = [
-  "https://api.mainnet-beta.solana.com",
-  "https://solana-mainnet.g.alchemy.com/v2/your-api-key", // Replace with your API key if using Alchemy
-  "https://rpc.ankr.com/solana", // Public Ankr RPC
-  clusterApiUrl("mainnet-beta")
-];
+import { robustConnection } from "../utils/connectionConfig";
+import toast from "react-hot-toast"; // Import toast notification
+import styles from "./Phone3D.module.scss";
 
 // Define accepted currency types
 type CurrencyType = "SOL" | "USDT" | "USDC";
@@ -24,22 +19,31 @@ interface CurrencyPrices {
   USDC: number;
 }
 
+// Whitelist status interface
+interface WhitelistStatus {
+  verified: boolean;
+  message: string;
+}
+
+// Error with additional properties interface
+interface ExtendedError extends Error {
+  message: string;
+  [key: string]: unknown;
+}
+
 interface Phone3DProps {
   presaleData: PresaleData;
   isAuthenticated?: boolean;
-  userTokens?: number;
-  whitelistStatus?: {
-    verified: boolean;
-    message: string;
-  } | null;
+  // Mark userTokens as optional and unused with underscore
+  _userTokens?: number;
+  whitelistStatus?: WhitelistStatus | null;
   isLoadingWhitelist?: boolean;
-  checkWhitelistStatus?: () => Promise<any>;
+  checkWhitelistStatus?: () => Promise<WhitelistStatus | null>;
 }
 
 export default function Phone3D({ 
   presaleData,
   isAuthenticated = false,
-  userTokens = 0,
   whitelistStatus = null,
   isLoadingWhitelist = false,
   checkWhitelistStatus
@@ -91,7 +95,20 @@ export default function Phone3D({
   
   // State for whitelist verification
   const [isCheckingVerification, setIsCheckingVerification] = useState(false);
-  
+
+  // Dynamic border styles based on angle - added to styles
+  const getBorderClasses = () => {
+    return {
+      borderRightWidth: Math.abs(angleY) > 0 ? `${Math.abs(angleY) / 2}px` : "10px",
+      borderRightColor: angleY < 0 ? "rgba(0,0,0,0.5)" : "rgba(0,0,0,0.2)",
+      borderLeftColor: "rgba(0,0,0,0.2)",
+      borderLeftWidth: angleY > 0
+        ? `${Math.abs(angleY) / 2}px`
+        : `${Math.max(2, 10 - Math.abs(angleY) / 5)}px`,
+      transform: `rotateY(${angleY}deg) rotateX(${angleX}deg)`
+    };
+  };
+
   // Function to open Discord link
   const openDiscordVerification = () => {
     window.open('https://discord.gg/ZTJ4pxDBs3', '_blank');
@@ -108,9 +125,9 @@ export default function Phone3D({
       // Set currency prices if available
       if (presaleData.tokenPrices) {
         setCurrencyPrices({
-          SOL: presaleData.tokenPrices.SOL || 250.75,
-          USDT: presaleData.tokenPrices.USDT || 1,
-          USDC: presaleData.tokenPrices.USDC || 1
+          SOL: presaleData.tokenPrices.SOL || currencyPrices.SOL,
+          USDT: presaleData.tokenPrices.USDT || currencyPrices.USDT,
+          USDC: presaleData.tokenPrices.USDC || currencyPrices.USDC
         });
       }
       
@@ -124,7 +141,7 @@ export default function Phone3D({
         setCurrentPhase(presaleData.currentPhase.phase_number);
       }
     }
-  }, [presaleData]);
+  }, [presaleData, currencyPrices.SOL, currencyPrices.USDT, currencyPrices.USDC]);
 
   // Calculate remaining time
   useEffect(() => {
@@ -199,35 +216,10 @@ export default function Phone3D({
     }
   }, [publicKey]);
 
-  // Create robust connection with fallback
-  const createRobustConnection = useCallback(() => {
-    // Try endpoints in order until one works
-    let currentEndpointIndex = 0;
-
-    const getConnection = () => {
-      if (currentEndpointIndex >= RPC_ENDPOINTS.length) {
-        currentEndpointIndex = 0; // Reset to first endpoint if all fail
-      }
-      return new Connection(RPC_ENDPOINTS[currentEndpointIndex], "confirmed");
-    };
-
-    const tryNextEndpoint = () => {
-      currentEndpointIndex++;
-      return getConnection();
-    };
-
-    return {
-      getCurrentConnection: getConnection,
-      tryNextEndpoint,
-    };
-  }, []);
-
-  const robustConnection = createRobustConnection();
-
   // Toggle wallet connection with enhanced error handling
   const toggleWalletConnection = async () => {
     if (isWalletActionInProgress) {
-      console.log("Wallet action already in progress, please wait");
+      toast.error("Wallet action in progress, please wait");
       return;
     }
     
@@ -240,7 +232,7 @@ export default function Phone3D({
         // Use safeDisconnect from useAuth hook
         await safeDisconnect();
         
-        console.log("Wallet disconnected successfully");
+        toast.success("Wallet disconnected successfully");
       } else {
         console.log("Opening wallet selection modal");
         
@@ -251,6 +243,7 @@ export default function Phone3D({
       }
     } catch (error) {
       console.error("Error during wallet connection/disconnection:", error);
+      toast.error("Failed to connect/disconnect wallet");
     }
 
     // Set a timeout to reset the flag after a delay
@@ -282,16 +275,19 @@ export default function Phone3D({
   // Trigger verification update
   const checkVerificationAgain = async () => {
     if (!checkWhitelistStatus) {
-      console.error("checkWhitelistStatus function not provided");
+      toast.error("Verification function not available");
       return;
     }
     
     setIsCheckingVerification(true);
+    const verifyToast = toast.loading("Checking verification status...");
     
     try {
       await checkWhitelistStatus();
+      toast.success("Verification status updated", { id: verifyToast });
     } catch (error) {
       console.error("Error checking whitelist status:", error);
+      toast.error("Failed to check verification status", { id: verifyToast });
     } finally {
       setTimeout(() => {
         setIsCheckingVerification(false);
@@ -299,35 +295,35 @@ export default function Phone3D({
     }
   };
 
-  // Function to handle token purchase - UPDATED FOR API COMPATIBILITY
+  // UPDATED: Purchase function with proper error handling and toast notifications
   const handlePurchase = useCallback(async () => {
     if (!walletConnected || !publicKey) {
-      console.error("Wallet not connected");
+      toast.error("Wallet not connected");
       return;
     }
 
     if (!token) {
-      console.error("Authentication token missing");
+      toast.error("Authentication token missing");
       return;
     }
 
     if (investAmount <= 0) {
-      console.error("Invalid investment amount");
+      toast.error("Please enter a valid investment amount");
       return;
     }
 
     if (!isWhitelisted) {
-      console.error("User is not on the whitelist");
+      toast.error("You need to be whitelisted to participate");
       return;
     }
 
     setIsProcessing(true);
+    const purchaseToast = toast.loading("Preparing transaction...");
 
     try {
       // Step 1: Request transaction from backend
       console.log(`[Phone3D] Requesting transaction for investment of ${investAmount} ${selectedCurrency}`);
       
-      // Calculate token amount from investment amount
       const tokensToBuy = investAmount * 10000;
       
       const purchaseResponse = await fetch("/api/presale/purchase", {
@@ -337,27 +333,28 @@ export default function Phone3D({
           "Authorization": `Bearer ${token}`,
         },
         body: JSON.stringify({ 
-          // Parameters for API compatibility (key in docs)
           phaseId: presaleData?.currentPhase?.id,
           paymentCurrency: selectedCurrency,
           paymentAmount: investAmount,
-          // Include value as 'amount' for backward compatibility
-          amount: tokensToBuy,
-          // We don't have paymentTxId yet, it will be generated after the transaction
-          paymentTxId: "pending" // This will be replaced by the actual signature after transaction
+          paymentTxId: "pending",
+          amount: tokensToBuy
         }),
       });
 
       if (!purchaseResponse.ok) {
         const errorData = await purchaseResponse.json();
+        toast.dismiss(purchaseToast);
+        toast.error(errorData.error || "Failed to purchase tokens");
         throw new Error(errorData.error || "Failed to purchase tokens");
       }
 
       // Parse response with transaction data
       const purchaseData = await purchaseResponse.json();
-      const { serializedTransaction: base64Transaction } = purchaseData;
+      const { serializedTransaction: base64Transaction, lastValidBlockHeight } = purchaseData;
 
       if (!base64Transaction) {
+        toast.dismiss(purchaseToast);
+        toast.error("No transaction received from server");
         throw new Error("No transaction received from server");
       }
 
@@ -365,104 +362,215 @@ export default function Phone3D({
       console.log("[Phone3D] Deserializing transaction...");
       const transactionBuffer = Buffer.from(base64Transaction, 'base64');
       const transaction = Transaction.from(transactionBuffer);
-
-      // Step 3: Set up connection and get latest blockhash
-      const connection = robustConnection.getCurrentConnection();
       
-      const latestBlockhash = await connection.getLatestBlockhash('confirmed');
-      transaction.recentBlockhash = latestBlockhash.blockhash;
-      transaction.feePayer = publicKey;
+      // Step 3: Get latest blockhash using robustConnection
+      let latestBlockhash;
+      try {
+        console.log("[Phone3D] Getting latest blockhash using robustConnection...");
+        latestBlockhash = await robustConnection.getLatestBlockhash('confirmed');
+        transaction.recentBlockhash = latestBlockhash.blockhash;
+        transaction.feePayer = publicKey;
+      } catch (error) {
+        console.error("[Phone3D] Error getting blockhash:", error);
+        toast.dismiss(purchaseToast);
+        toast.error("Failed to get latest blockhash. Please try again.");
+        throw new Error("Failed to get latest blockhash. Please try again.");
+      }
 
-      // Step 4: Send transaction based on wallet type
+      // Step 4: Send transaction via robustConnection
       let signature;
-
-      // Check if connected wallet is Phantom and use direct method
-      if ("solana" in window && window.solana?.isPhantom) {
-        console.log("[Phone3D] Phantom wallet detected, using direct signAndSendTransaction...");
-        const phantomProvider = window.solana;
+      try {
+        toast.loading("Please sign the payment transaction...", { id: purchaseToast });
+        console.log("[Phone3D] Sending transaction via robustConnection...");
+        signature = await robustConnection.sendTransaction(transaction, {
+          publicKey, 
+          sendTransaction
+        });
         
-        // Ensure Phantom provider is connected
-        if (!phantomProvider.isConnected) {
-          await phantomProvider.connect();
+        console.log(`[Phone3D] Transaction sent with signature: ${signature}`);
+        toast.loading("Processing payment transaction...", { id: purchaseToast });
+      } catch (error) {
+        console.error("[Phone3D] Error sending transaction:", error);
+        
+        toast.dismiss(purchaseToast);
+        
+        // Provide clear error messages based on the error type
+        const err = error as ExtendedError;
+        if (err.message?.includes("Transaction simulation failed")) {
+          if (selectedCurrency === 'SOL') {
+            toast.error("Insufficient SOL balance for this purchase");
+          } else {
+            toast.error(`Insufficient ${selectedCurrency} balance for this purchase`);
+          }
+        } else if (err.message?.includes("User rejected")) {
+          toast.error("Transaction was rejected by user");
+        } else {
+          toast.error(err.message || "Failed to send transaction");
         }
-
-        // Use Phantom's signAndSendTransaction directly
-        const { signature: phantomSignature } = await phantomProvider.signAndSendTransaction(transaction, {
-          skipPreflight: false,
-          preflightCommitment: 'confirmed',
-          maxRetries: 3,
-        });
-        signature = phantomSignature;
-        console.log(`[Phone3D] Transaction sent via Phantom with signature: ${signature}`);
-      } else {
-        // Fallback to wallet adapter's sendTransaction for non-Phantom wallets
-        console.log("[Phone3D] Using adapter sendTransaction for non-Phantom wallet...");
-        signature = await sendTransaction(transaction, connection, {
-          skipPreflight: false,
-          preflightCommitment: 'confirmed',
-          maxRetries: 3,
-        });
-        console.log(`[Phone3D] Transaction sent via wallet adapter with signature: ${signature}`);
+        throw error; // Rethrow to halt execution
       }
 
       // Step 5: Wait for transaction confirmation
-      console.log("[Phone3D] Waiting for transaction confirmation...");
-      const confirmation = await connection.confirmTransaction({
-        signature,
-        blockhash: transaction.recentBlockhash,
-        lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
-      }, 'confirmed');
-
-      if (confirmation.value.err) {
-        throw new Error("Transaction failed on blockchain");
-      }
-
-      // Step 6: Confirm transaction with backend - UPDATED TO USE CORRECT ENDPOINT
-      console.log("[Phone3D] Confirming transaction with backend...");
-      const confirmResponse = await fetch("/api/presale/confirm-purchase", { // CORRECTED ENDPOINT
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          // Send parameters in the format the API expects
-          txId: signature,
-          // Include other names for backward compatibility
-          transactionSignature: signature,
-          paymentTxId: signature, 
-          phaseId: presaleData?.currentPhase?.id
-        }),
-      });
-
-      if (!confirmResponse.ok) {
-        const errorData = await confirmResponse.json();
-        console.error("[Phone3D] Confirmation failed:", errorData);
-        throw new Error(errorData.error || "Failed to confirm token purchase");
-      }
-
-      // Purchase successful
-      console.log("[Phone3D] Purchase successful!");
-      setTransactionId(signature);
-      setIsPurchaseComplete(true);
-
-      // Update localStorage with new token count
       try {
-        const currentTokens = Number(localStorage.getItem('userTokens') || '0');
-        const newTotal = currentTokens + tokensToBuy;
-        localStorage.setItem('userTokens', newTotal.toString());
+        console.log("[Phone3D] Waiting for transaction confirmation...");
+        const confirmation = await robustConnection.confirmTransaction({
+          signature,
+          blockhash: transaction.recentBlockhash!,
+          lastValidBlockHeight,
+        }, 'confirmed');
+
+        if (confirmation?.value?.err) {
+          toast.dismiss(purchaseToast);
+          toast.error(`Transaction failed on blockchain: ${JSON.stringify(confirmation.value.err)}`);
+          throw new Error(`Transaction failed on blockchain: ${JSON.stringify(confirmation.value.err)}`);
+        }
+        
+        toast.loading("Payment confirmed! Processing tokens...", { id: purchaseToast });
       } catch (error) {
-        console.error("Failed to update token count in localStorage:", error);
+        console.error("[Phone3D] Transaction confirmation error:", error);
+        toast.dismiss(purchaseToast);
+        toast.error("Transaction confirmation failed. Please check your wallet for details.");
+        throw error;
+      }
+
+      // Step 6: Confirm transaction with the backend to receive tokens
+      try {
+        console.log("[Phone3D] Confirming transaction with backend to receive tokens...");
+        
+        // Store the token to avoid synchronization problems
+        const authToken = token;
+        
+        const confirmResponse = await fetch("/api/presale/confirm-purchase", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${authToken}`,
+          },
+          body: JSON.stringify({
+            txId: signature,
+            transactionSignature: signature,
+            phaseId: presaleData?.currentPhase?.id,
+            token: authToken,
+            tokenAmount: tokensToBuy,
+            paymentAmount: investAmount,
+            paymentCurrency: selectedCurrency
+          }),
+        });
+      
+        if (!confirmResponse.ok) {
+          let errorData;
+          try {
+            errorData = await confirmResponse.json();
+          } catch (e) {
+            console.error("[Phone3D] Error parsing error response:", e);
+            errorData = { error: "Failed to confirm transaction" };
+          }
+          
+          console.error("[Phone3D] Confirmation failed:", errorData);
+          toast.dismiss(purchaseToast);
+          toast.error(errorData.error || "Failed to confirm token purchase");
+          
+          // Check if the error is related to transaction details extraction
+          if (errorData.error?.includes("extract transaction details") || 
+              errorData.error?.includes("Could not extract") ||
+              errorData.error?.includes("Transaction format is invalid")) {
+            console.log("[Phone3D] Transaction verification issue detected");
+            toast.error("Transaction confirmed on blockchain, but metadata could not be read. Please contact support with your transaction ID.");
+            
+            // Still consider the purchase successful for the user
+            // since payment was sent, but system couldn't read the details
+            setTransactionId(signature);
+            setIsPurchaseComplete(true);
+            
+            // Notify the user about what happened
+            setTimeout(() => {
+              toast.success("Your payment was sent successfully! Save your transaction ID and contact support to confirm token delivery.");
+            }, 1000);
+            
+            return; // Exit error flow
+          }
+          
+          throw new Error(errorData.error || "Failed to confirm token purchase");
+        }
+      
+        const confirmData = await confirmResponse.json();
+
+        // Check if we received a token transaction to sign
+        if (confirmData.tokenTransaction && confirmData.tokenTransaction.serializedTransaction) {
+          toast.loading("Please sign the token receipt transaction...", { id: purchaseToast });
+          
+          // Process the token transaction (LSHARK tokens being sent to user)
+          const tokenTxBuffer = Buffer.from(confirmData.tokenTransaction.serializedTransaction, 'base64');
+          const tokenTransaction = Transaction.from(tokenTxBuffer);
+          
+          // Update the blockhash
+          const latestTokenBlockhash = await robustConnection.getLatestBlockhash('confirmed');
+          tokenTransaction.recentBlockhash = latestTokenBlockhash.blockhash;
+          tokenTransaction.feePayer = publicKey;
+          
+          // Sign and send the token transaction
+          const tokenTxSignature = await robustConnection.sendTransaction(tokenTransaction, {
+            publicKey,
+            sendTransaction
+          });
+          
+          console.log(`[Phone3D] Token transaction sent with signature: ${tokenTxSignature}`);
+          
+          // Wait for token transaction confirmation
+          await robustConnection.confirmTransaction({
+            signature: tokenTxSignature,
+            blockhash: tokenTransaction.recentBlockhash!,
+            lastValidBlockHeight: latestTokenBlockhash.lastValidBlockHeight,
+          }, 'confirmed');
+          
+          console.log("[Phone3D] Token transaction confirmed");
+        }
+
+        // Purchase successful
+        console.log("[Phone3D] Purchase fully completed!");
+        toast.dismiss(purchaseToast);
+        toast.success("Purchase successful! You received your tokens.");
+        setTransactionId(signature);
+        setIsPurchaseComplete(true);
+
+        // Update localStorage with new token count
+        try {
+          const currentTokens = Number(localStorage.getItem('userTokens') || '0');
+          const newTotal = currentTokens + tokensToBuy;
+          localStorage.setItem('userTokens', newTotal.toString());
+        } catch (storageError) {
+          console.error("Failed to update token count in localStorage:", storageError);
+        }
+      } catch (confirmError) {
+        console.error("[Phone3D] Error in confirmation process:", confirmError);
+        toast.dismiss(purchaseToast);
+        toast.error("Payment processed, but there was an issue delivering tokens. Please contact support.");
+        throw confirmError;
       }
 
     } catch (error) {
       console.error("[Phone3D] Error purchasing tokens:", error);
-      const errorMessage = error instanceof Error ? error.message : "Failed to purchase tokens";
-      alert(errorMessage);
+      // Make sure loading toast is dismissed if it's still showing
+      toast.dismiss(purchaseToast);
+      
+      // Improved error handling with better message formatting
+      const err = error as ExtendedError;
+      if (err.message) {
+        let errorMessage = err.message;
+        
+        // Check for blockchain error object
+        if (errorMessage.includes("[object Object]")) {
+          errorMessage = "Transaction failed on blockchain. Please check your balance and try again.";
+        }
+        
+        toast.error(errorMessage);
+      } else {
+        toast.error("An unexpected error occurred during purchase. Please try again later.");
+      }
     } finally {
       setIsProcessing(false);
     }
-  }, [walletConnected, publicKey, token, investAmount, selectedCurrency, robustConnection, sendTransaction, isWhitelisted, presaleData?.currentPhase?.id]);
+  }, [walletConnected, publicKey, token, investAmount, selectedCurrency, isWhitelisted, presaleData?.currentPhase?.id, sendTransaction]);
 
   // Calculate token values based on selected currency
   const tokensToPurchase = investAmount * 10000;
@@ -470,73 +578,31 @@ export default function Phone3D({
   const potentialValue = tokensToPurchase * 0.5; // Estimated value at launch at $0.50
   const potentialROI = ((potentialValue / investmentInUsd) * 100).toFixed(0);
 
-  // Dynamic border calculation
-  const borderRightWidth = Math.abs(angleY) > 0 ? `${Math.abs(angleY) / 2}px` : "10px";
-  const borderRightColor = angleY < 0 ? "rgba(0,0,0,0.5)" : "rgba(0,0,0,0.2)";
-  const borderLeftColor = "rgba(0,0,0,0.2)";
-  const borderLeftWidth = angleY > 0
-    ? `${Math.abs(angleY) / 2}px`
-    : `${Math.max(2, 10 - Math.abs(angleY) / 5)}px`;
-
-  // Set fixed dimensions to prevent content shifting
-  const phoneContentWidth = "100%";
-  const phoneWidth = "w-full max-w-[300px] md:max-w-[330px] lg:max-w-[350px]";
-
   return (
     <div
-      className={`relative ${phoneWidth} z-10 ml-auto`}
-      style={{ perspective: "1000px" }}
+      className={`relative w-full max-w-[300px] md:max-w-[330px] lg:max-w-[350px] z-10 ml-auto ${styles.phoneContainer}`}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
       {/* Soft blue glow behind the phone */}
-      <div className="absolute -z-10 w-[110%] h-[103%] -left-[5%] -top-[1.5%] bg-[#0155AE] opacity-15 rounded-[60px] blur-xl"></div>
+      <div className={styles.phoneGlow}></div>
 
       {/* Bottom shadow */}
-      <div
-        className="absolute -z-10 w-[260px] h-[30px] left-[20px] bottom-[-20px] bg-black opacity-30 rounded-full blur-lg md:w-[280px] lg:w-[300px]"
-        style={{
-          transform: `translateX(${-70}px) translateY(${20}px)`,
-        }}
-      ></div>
+      <div className={styles.phoneShadow}></div>
 
       {/* Ambient light reflection */}
-      <div className="absolute -z-10 w-[60%] h-[30%] left-[50%] top-[-13%] bg-[#0176CA] opacity-12 rounded-full blur-2xl"></div>
+      <div className={styles.phoneReflection}></div>
 
       {/* Main phone body with 3D rotation and smooth transition */}
       <div
-        className="relative w-full aspect-[1/2] bg-blue-900 rounded-[40px] shadow-[0_10px_40px_-5px_rgba(0,30,60,0.7)] flex items-center justify-center overflow-hidden backdrop-blur-sm"
-        style={{
-          transform: `rotateY(${angleY}deg) rotateX(${angleX}deg)`,
-          transformStyle: "preserve-3d",
-          transition: "all 1.5s ease",
-          borderRight: `${borderRightWidth} solid ${borderRightColor}`,
-          borderLeft: `${borderLeftWidth} solid ${borderLeftColor}`,
-          borderTop: "10px solid rgba(0,0,0,0.2)",
-          borderBottom: "10px solid rgba(0,0,0,0.2)",
-          boxShadow:
-            "0 5px 40px -12px rgba(1, 148, 254, 0.5), inset 0 1px 20px rgba(255, 255, 255, 0.15)",
-        }}
+        className={styles.phoneBody}
+        style={getBorderClasses()}
       >
         {/* Screen */}
-        <div
-          className="w-[90%] h-[95%] bg-[#001428] rounded-[30px] flex flex-col items-center justify-between p-5"
-          style={{
-            boxShadow: "inset 0 0 10px rgba(0, 0, 0, 0.8)",
-            transformStyle: "preserve-3d",
-            backgroundImage: "linear-gradient(to bottom, #001c38, #001428)",
-          }}
-        >
+        <div className={styles.phoneScreen}>
           {!walletConnected ? (
             // Wallet Not Connected View
-            <div
-              className="w-full h-full flex flex-col items-center justify-between py-4"
-              style={{
-                transform: "translateZ(1px)",
-                transformStyle: "preserve-3d",
-                width: phoneContentWidth,
-              }}
-            >
+            <div className={styles.phoneContent}>
               {/* Logo and Phase */}
               <div className="text-center w-full">
                 <h2 className="font-bold text-xl text-white mb-1 whitespace-nowrap">$SHARK</h2>
@@ -560,10 +626,7 @@ export default function Phone3D({
               <button 
                 onClick={toggleWalletConnection}
                 disabled={isWalletActionInProgress}
-                className="w-full py-3 rounded-[12px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-sm font-bold disabled:opacity-70"
-                style={{
-                  boxShadow: "0 5px 15px -5px rgba(1, 148, 254, 0.7)",
-                }}
+                className={`w-full py-3 rounded-[12px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-sm font-bold disabled:opacity-70 ${styles.buttonPrimary}`}
               >
                 <span className="whitespace-nowrap">
                   {isWalletActionInProgress ? "Processing..." : "Connect Wallet"}
@@ -585,14 +648,7 @@ export default function Phone3D({
             </div>
           ) : isAuthenticated && !isWhitelisted ? (
             // Not Whitelisted View
-            <div
-              className="w-full h-full flex flex-col items-center justify-between py-4"
-              style={{
-                transform: "translateZ(1px)",
-                transformStyle: "preserve-3d",
-                width: phoneContentWidth,
-              }}
-            >
+            <div className={styles.phoneContent}>
               {/* Header */}
               <div className="w-full flex justify-between items-center">
                 <div className="bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] px-3 py-1 rounded-full">
@@ -638,10 +694,7 @@ export default function Phone3D({
               {/* Discord button */}
               <button 
                 onClick={openDiscordVerification}
-                className="w-full py-3 rounded-[12px] bg-indigo-600 text-white text-sm font-bold flex items-center justify-center"
-                style={{
-                  boxShadow: "0 5px 15px -5px rgba(79, 70, 229, 0.7)",
-                }}
+                className={`w-full py-3 rounded-[12px] bg-indigo-600 text-white text-sm font-bold flex items-center justify-center ${styles.buttonDiscord}`}
               >
                 <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
                 <span className="whitespace-nowrap">Join Discord</span>
@@ -672,14 +725,7 @@ export default function Phone3D({
             </div>
           ) : isWhitelisted && isPurchaseComplete ? (
             // Purchase Complete View (only shows if on whitelist)
-            <div
-              className="w-full h-full flex flex-col items-center justify-between py-4"
-              style={{
-                transform: "translateZ(1px)",
-                transformStyle: "preserve-3d",
-                width: phoneContentWidth,
-              }}
-            >
+            <div className={styles.phoneContent}>
               {/* Header */}
               <div className="w-full flex justify-between items-center">
                 <div className="bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] px-3 py-1 rounded-full">
@@ -726,11 +772,8 @@ export default function Phone3D({
               
               {/* Buy Again Button */}
               <button 
-                className="w-full py-3 rounded-[12px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-sm font-bold"
+                className={`w-full py-3 rounded-[12px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-sm font-bold ${styles.buttonPrimary}`}
                 onClick={() => setIsPurchaseComplete(false)}
-                style={{
-                  boxShadow: "0 5px 15px -5px rgba(1, 148, 254, 0.7)",
-                }}
               >
                 <span className="whitespace-nowrap">Buy More Tokens</span>
               </button>
@@ -743,23 +786,15 @@ export default function Phone3D({
             </div>
           ) : isWhitelisted ? (
             // Wallet Connected & Whitelisted View
-            <div
-              className="w-full h-full flex flex-col items-center justify-between py-4"
-              style={{
-                transform: "translateZ(1px)",
-                transformStyle: "preserve-3d",
-                width: phoneContentWidth,
-              }}
-            >
+            <div className={styles.phoneContent}>
               {/* Header */}
               <div className="w-full flex justify-between items-center">
                 <div className="bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] px-3 py-1 rounded-full">
                   <p className="text-white text-xs font-bold whitespace-nowrap">PHASE {currentPhase}</p>
                 </div>
                 <div 
-                  className="bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] px-3 py-1 rounded-full cursor-pointer"
+                  className={`${styles.disconnectButton} bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] px-3 py-1 rounded-full cursor-pointer`}
                   onClick={toggleWalletConnection}
-                  style={{ opacity: isWalletActionInProgress ? 0.7 : 1 }}
                 >
                   <p className="text-white text-xs font-bold whitespace-nowrap">
                     {isWalletActionInProgress ? "Processing..." : "Disconnect"}
@@ -829,7 +864,7 @@ export default function Phone3D({
                 {/* Details */}
                 <div className="mt-3 text-[10px]">
                   <div className="flex justify-between text-white/70">
-                    <span className="whitespace-nowrap">You'll receive:</span>
+                    <span className="whitespace-nowrap">You&apos;ll receive:</span>
                     <span className="text-white whitespace-nowrap">{tokensToPurchase.toLocaleString()} $SHARK</span>
                   </div>
                   <div className="flex justify-between text-white/70 mt-1">
@@ -849,10 +884,7 @@ export default function Phone3D({
 
               {/* Buy Button */}
               <button 
-                className="w-full py-3 rounded-[12px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-sm font-bold disabled:opacity-70"
-                style={{
-                  boxShadow: "0 5px 15px -5px rgba(1, 148, 254, 0.7)",
-                }}
+                className={`w-full py-3 rounded-[12px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-sm font-bold disabled:opacity-70 ${styles.buttonPrimary}`}
                 onClick={handlePurchase}
                 disabled={isProcessing}
               >
@@ -876,14 +908,7 @@ export default function Phone3D({
             </div>
           ) : (
             // Fallback view (shouldn't get here, but just in case)
-            <div
-              className="w-full h-full flex flex-col items-center justify-center py-4"
-              style={{
-                transform: "translateZ(1px)",
-                transformStyle: "preserve-3d",
-                width: phoneContentWidth,
-              }}
-            >
+            <div className={styles.phoneContent}>
               <div className="text-center">
                 <div className="w-12 h-12 rounded-full bg-blue-500/20 mx-auto flex items-center justify-center mb-2">
                   <Loader2 className="w-6 h-6 text-blue-400 animate-spin" />
@@ -902,32 +927,17 @@ export default function Phone3D({
         </div>
 
         {/* Top speaker */}
-        <div
-          className="absolute top-3 w-16 h-2 bg-blue-700 rounded-full"
-          style={{ transformStyle: "preserve-3d" }}
-        ></div>
+        <div className={styles.phoneSpeaker}></div>
 
         {/* Glass light reflection */}
-        <div
-          className="absolute top-0 left-0 right-0 h-[100px] bg-gradient-to-b from-white to-transparent opacity-[0.03] rounded-t-[30px]"
-          style={{ transformStyle: "preserve-3d" }}
-        ></div>
+        <div className={styles.phoneGlassReflection}></div>
 
         {/* Side button */}
-        <div
-          className="absolute -right-[12px] top-[140px] w-[3px] h-[50px] bg-blue-700 rounded-l-none rounded-r-md"
-          style={{ transformStyle: "preserve-3d" }}
-        ></div>
+        <div className={styles.phoneSideButton}></div>
 
         {/* Volume buttons */}
-        <div
-          className="absolute -left-[12px] top-[120px] w-[3px] h-[30px] bg-blue-700 rounded-l-md rounded-r-none"
-          style={{ transformStyle: "preserve-3d" }}
-        ></div>
-        <div
-          className="absolute -left-[12px] top-[160px] w-[3px] h-[30px] bg-blue-700 rounded-l-md rounded-r-none"
-          style={{ transformStyle: "preserve-3d" }}
-        ></div>
+        <div className={styles.phoneVolumeUp}></div>
+        <div className={styles.phoneVolumeDown}></div>
       </div>
     </div>
   );

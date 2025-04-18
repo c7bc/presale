@@ -1,0 +1,36 @@
+version: '3'
+
+services:
+  presale:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: presale
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=9999
+      # Add any environment variables needed to connect to the backend
+      - BACKEND_API_URL=http://backend:4000
+    ports:
+      - "9999:9999"
+    networks:
+      - presale-network
+      - loanshark-network  # This connects to the existing loanshark network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9999/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  presale-network:
+    driver: bridge
+  loanshark-network:
+    external: true
+    name: loanshark_app-network  # This must match the name in loanshark's docker-compose

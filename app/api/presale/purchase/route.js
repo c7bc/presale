@@ -2,7 +2,12 @@ import { NextResponse } from 'next/server';
 
 export async function POST(request) {
     try {
-        const { token, phaseId, paymentCurrency, paymentAmount, paymentTxId } = await request.json();
+        // Extrair dados do corpo da requisição
+        const { phaseId, paymentCurrency, paymentAmount, paymentTxId, amount } = await request.json();
+
+        // Extrair o token de autenticação do cabeçalho Authorization
+        const authHeader = request.headers.get('Authorization');
+        const token = authHeader ? authHeader.split(' ')[1] : null;
 
         if (!token) {
             return NextResponse.json({
@@ -20,13 +25,10 @@ export async function POST(request) {
             });
         }
 
-        if (!paymentTxId) {
-            return NextResponse.json({
-                error: 'Payment transaction ID is required'
-            }, {
-                status: 400
-            });
-        }
+        // Garantir que temos um paymentTxId válido (mesmo que seja "pending")
+        const finalPaymentTxId = paymentTxId || "pending";
+        
+        console.log(`[API] Initiating presale purchase: ${paymentAmount} ${paymentCurrency}, txId: ${finalPaymentTxId}`);
 
         const backendUrl = process.env.BACKEND_API_URL;
         const purchaseResponse = await fetch(`${backendUrl}/presale/purchase`, {
@@ -34,44 +36,44 @@ export async function POST(request) {
             headers: {
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
-                'Authorization': `Bearer ${token}`,
+                'Authorization': `Bearer ${token}`, 
             },
             body: JSON.stringify({ 
                 phaseId, 
                 paymentCurrency, 
                 paymentAmount, 
-                paymentTxId 
+                paymentTxId: finalPaymentTxId,
+                amount: amount || paymentAmount * 10000 // Compatibilidade
             }),
         });
 
-        // Handle response issues
         if (!purchaseResponse.ok) {
             let errorMessage = 'Failed to purchase tokens';
             try {
                 const errorData = await purchaseResponse.json();
                 errorMessage = errorData.error || errorMessage;
             } catch (e) {
-                console.error('Error parsing error response:', e);
+                console.error('[API] Error parsing error response:', e);
             }
             
-            return NextResponse.json({
-                error: errorMessage
-            }, { status: purchaseResponse.status });
+            console.error(`[API] Purchase failed: ${errorMessage}`);
+            return NextResponse.json({ error: errorMessage }, { status: purchaseResponse.status });
         }
 
         const responseData = await purchaseResponse.json();
+        console.log(`[API] Purchase request successful, returning transaction data`);
 
         return NextResponse.json({
             success: true,
             purchase: responseData.purchase,
             serializedTransaction: responseData.serializedTransaction,
             lastValidBlockHeight: responseData.lastValidBlockHeight,
-            shouldIssueNFT: responseData.shouldIssueNFT,
-            nftTier: responseData.nftTier,
-            nft: responseData.nft
+            isPending: responseData.isPending || true,
+            isPaymentTransaction: responseData.isPaymentTransaction,
+            isRewardTransaction: responseData.isRewardTransaction
         }, { status: 200 });
     } catch (error) {
-        console.error("Error purchasing tokens:", error);
+        console.error("[API] Error purchasing tokens:", error);
         return NextResponse.json({
             error: error.message || 'Internal Server Error',
         }, { status: 500 });
