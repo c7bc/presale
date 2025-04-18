@@ -3,7 +3,7 @@ FROM node:20-alpine
 WORKDIR /app
 
 # Install Python and build tools needed for node-gyp
-RUN apk update && apk add --no-cache python3 make g++ linux-headers
+RUN apk update && apk add --no-cache python3 make g++ linux-headers eudev-dev
 
 # Copy package files and install dependencies
 COPY package.json package-lock.json* ./
