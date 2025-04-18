@@ -22,6 +22,7 @@ interface TokenCTAProps {
   isLoadingWhitelist?: boolean;
   checkWhitelistStatus?: () => Promise<WhitelistStatus | null>;
   onPurchaseComplete?: (forceRefresh?: boolean) => Promise<void>;
+  initialChecksDone?: boolean; // Nova propriedade para corrigir loading infinito
 }
 
 export default function TokenCTA({ 
@@ -30,7 +31,8 @@ export default function TokenCTA({
   whitelistStatus, 
   isLoadingWhitelist = false,
   checkWhitelistStatus,
-  onPurchaseComplete
+  onPurchaseComplete,
+  initialChecksDone = false // Valor padrão para a nova propriedade
 }: TokenCTAProps) {
   // Wallet connection
   const { wallet, publicKey, disconnect, connect, sendTransaction } = useWallet();
@@ -670,6 +672,25 @@ export default function TokenCTA({
           >
             <Wallet className="w-4 h-4 mr-2" />
             <span>Connect Wallet</span>
+          </button>
+        </div>
+      );
+    }
+    
+    // NOVO: Estado de carregamento inicial quando o usuário está autenticado mas as verificações iniciais não foram concluídas
+    if (connected && isAuthenticated && !initialChecksDone) {
+      return (
+        <div className="flex flex-col justify-center items-center h-[400px] md:h-[500px]">
+          <div className="w-12 md:w-16 h-12 md:h-16 rounded-full bg-blue-500/20 flex items-center justify-center mb-4">
+            <Loader2 className="w-6 md:w-8 h-6 md:h-8 text-blue-400 animate-spin" />
+          </div>
+          <p className="mb-6 text-white/80 text-center text-sm sm:text-base">Verificando status da sua carteira...</p>
+          <p className="text-white/60 text-xs text-center">Isso pode levar alguns segundos na primeira conexão.</p>
+          <button
+            onClick={handleConnectWallet}
+            className="px-4 py-2 bg-red-500/20 text-white text-xs rounded-full mt-4"
+          >
+            Desconectar Carteira
           </button>
         </div>
       );

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --port 9999 --turbopack",
-    "build": "next build",
+    "build": "next build --turbopack",
     "start": "next start -p 9999",
     "lint": "next lint"
   },
@@ -17,6 +17,7 @@
     "jwt-decode": "^4.0.0",
     "lucide-react": "^0.487.0",
     "next": "15.2.4",
+    "pino-pretty": "^10.3.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hot-toast": "^2.5.2"

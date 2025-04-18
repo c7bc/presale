@@ -34,11 +34,12 @@ interface ExtendedError extends Error {
 interface Phone3DProps {
   presaleData: PresaleData;
   isAuthenticated?: boolean;
-  // Mark userTokens as optional and unused with underscore
-  _userTokens?: number;
+  userTokens?: number;
   whitelistStatus?: WhitelistStatus | null;
   isLoadingWhitelist?: boolean;
   checkWhitelistStatus?: () => Promise<WhitelistStatus | null>;
+  initialChecksDone?: boolean; // Nova propriedade adicionada
+  onPurchaseComplete?: (forceRefresh?: boolean) => Promise<void>; // Propriedade adicional
 }
 
 export default function Phone3D({ 
@@ -46,7 +47,9 @@ export default function Phone3D({
   isAuthenticated = false,
   whitelistStatus = null,
   isLoadingWhitelist = false,
-  checkWhitelistStatus
+  checkWhitelistStatus,
+  initialChecksDone = false, // Valor padrão para a nova propriedade
+  onPurchaseComplete
 }: Phone3DProps) {
   // Initial angles
   const initialAngleY = -35;
@@ -541,6 +544,12 @@ export default function Phone3D({
         } catch (storageError) {
           console.error("Failed to update token count in localStorage:", storageError);
         }
+        
+        // Execute callback to update tokens in the user interface
+        if (onPurchaseComplete) {
+          console.log("[Phone3D] Calling onPurchaseComplete to update token count");
+          await onPurchaseComplete(true);
+        }
       } catch (confirmError) {
         console.error("[Phone3D] Error in confirmation process:", confirmError);
         toast.dismiss(purchaseToast);
@@ -570,7 +579,7 @@ export default function Phone3D({
     } finally {
       setIsProcessing(false);
     }
-  }, [walletConnected, publicKey, token, investAmount, selectedCurrency, isWhitelisted, presaleData?.currentPhase?.id, sendTransaction]);
+  }, [walletConnected, publicKey, token, investAmount, selectedCurrency, isWhitelisted, presaleData?.currentPhase?.id, sendTransaction, onPurchaseComplete]);
 
   // Calculate token values based on selected currency
   const tokensToPurchase = investAmount * 10000;
@@ -644,6 +653,26 @@ export default function Phone3D({
                 >
                   <span className="whitespace-nowrap">Connect wallet first</span>
                 </button>
+              </div>
+            </div>
+          ) : walletConnected && isAuthenticated && !initialChecksDone ? (
+            // NOVO: Estado de carregamento para verificação inicial
+            <div className={styles.phoneContent}>
+              <div className="text-center">
+                <div className="w-12 h-12 rounded-full bg-blue-500/20 mx-auto flex items-center justify-center mb-2">
+                  <Loader2 className="w-6 h-6 text-blue-400 animate-spin" />
+                </div>
+                <h2 className="text-base text-white font-bold mb-1 whitespace-nowrap">Carregando Dados</h2>
+                <p className="text-white/70 text-xs mb-4 whitespace-normal px-4">
+                  Verificando status da sua carteira. Aguarde alguns segundos...
+                </p>
+                
+                <div 
+                  className="bg-red-500/20 px-3 py-1 rounded-full cursor-pointer mt-4 inline-block"
+                  onClick={toggleWalletConnection}
+                >
+                  <p className="text-white text-xs font-bold whitespace-nowrap">Desconectar</p>
+                </div>
               </div>
             </div>
           ) : isAuthenticated && !isWhitelisted ? (

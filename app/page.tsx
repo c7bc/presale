@@ -73,11 +73,14 @@ export default function Home() {
   const [isLoadingWhitelist, setIsLoadingWhitelist] = useState(false);
   const [whitelistError, setWhitelistError] = useState<string | null>(null);
   
+  // Flag para controlar se a verificação inicial já foi realizada
+  const [initialChecksDone, setInitialChecksDone] = useState(false);
+  
   // Fetch user presale stats if user is authenticated
   const fetchUserPresaleStats = useCallback(async () => {
     if (!isAuthenticated || !token) {
       console.log("User not authenticated or no token available, skipping user stats fetch");
-      return;
+      return null;
     }
 
     setIsLoadingUserStats(true);
@@ -117,10 +120,13 @@ export default function Home() {
       } else {
         console.log("No totalTokens found in user stats data");
       }
+      
+      return data;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
       setUserStatsError(errorMessage);
       console.error("Error fetching user presale stats:", errorMessage);
+      return null;
     } finally {
       setIsLoadingUserStats(false);
       console.log("User stats fetch completed");
@@ -186,34 +192,54 @@ export default function Home() {
     }
   }, [isAuthenticated, token, userPresaleStats, fetchUserPresaleStats]);
 
-  // Usar o useEffect com a nova função
-  useEffect(() => {
-    fetchUserPresaleStats();
-  }, [fetchUserPresaleStats]);
+  // Função para realizar todas as verificações iniciais juntas
+  const performInitialChecks = useCallback(async () => {
+    if (!isAuthenticated || !token || initialChecksDone) {
+      return;
+    }
+    
+    console.log("Performing initial user data checks...");
+    setIsLoadingWhitelist(true);
+    setIsLoadingUserStats(true);
+    
+    try {
+      // Executar ambas as verificações em paralelo para maior eficiência
+      const [whitelistResult, statsResult] = await Promise.allSettled([
+        checkWhitelistStatus(),
+        fetchUserPresaleStats()
+      ]);
+      
+      console.log("Initial checks completed:", {
+        whitelist: whitelistResult.status === 'fulfilled' ? 'success' : 'failed',
+        stats: statsResult.status === 'fulfilled' ? 'success' : 'failed'
+      });
+      
+      // Marcar como concluída mesmo se houver erros, para evitar tentativas repetidas
+      setInitialChecksDone(true);
+    } catch (error) {
+      console.error("Error during initial checks:", error);
+    } finally {
+      setIsLoadingWhitelist(false);
+      setIsLoadingUserStats(false);
+    }
+  }, [isAuthenticated, token, initialChecksDone, checkWhitelistStatus, fetchUserPresaleStats]);
 
-  // Verificar status da whitelist quando o usuário está autenticado
+  // Limpar o estado quando o usuário desconecta
   useEffect(() => {
-    if (isAuthenticated && token) {
-      checkWhitelistStatus();
-    } else {
-      // Reset whitelist status if not authenticated
+    if (!isAuthenticated) {
+      setInitialChecksDone(false);
       setWhitelistStatus(null);
+      setUserPresaleStats(null);
     }
-  }, [isAuthenticated, token, checkWhitelistStatus]);
+  }, [isAuthenticated]);
 
-  // NEW: Track authentication status changes to proactively fetch user data
+  // Trigger para verificações iniciais quando o usuário é autenticado
   useEffect(() => {
-    // If authentication just completed and we have a token
-    if (isAuthenticated && token && !isAuthenticating) {
-      console.log("Authentication completed, proactively fetching user data");
-      
-      // Fetch user presale stats immediately
-      fetchUserPresaleStats();
-      
-      // Check whitelist status immediately
-      checkWhitelistStatus();
+    if (isAuthenticated && token && !isAuthenticating && !initialChecksDone) {
+      console.log("Authentication completed, running initial checks");
+      performInitialChecks();
     }
-  }, [isAuthenticated, token, isAuthenticating, fetchUserPresaleStats, checkWhitelistStatus]);
+  }, [isAuthenticated, token, isAuthenticating, initialChecksDone, performInitialChecks]);
 
   // Fetch user tokens from localStorage on mount
   useEffect(() => {
@@ -261,6 +287,8 @@ export default function Home() {
           whitelistStatus={whitelistStatus} 
           isLoadingWhitelist={isLoadingWhitelist}
           checkWhitelistStatus={checkWhitelistStatus}
+          initialChecksDone={initialChecksDone}
+          onPurchaseComplete={updateUserTokens}
         />
         <AboutUs 
           userTokens={userTokens} 
@@ -274,6 +302,7 @@ export default function Home() {
           isLoadingWhitelist={isLoadingWhitelist}
           checkWhitelistStatus={checkWhitelistStatus}
           onPurchaseComplete={updateUserTokens}
+          initialChecksDone={initialChecksDone}
         />
         <Tokenomics />
         <VestingInfo />

@@ -14,6 +14,8 @@ interface HeroProps {
   } | null;
   isLoadingWhitelist?: boolean;
   checkWhitelistStatus?: () => Promise<any>;
+  initialChecksDone?: boolean; // Nova propriedade adicionada
+  onPurchaseComplete?: (forceRefresh?: boolean) => Promise<void>; // Propriedade adicional
 }
 
 export default function Hero({
@@ -22,7 +24,9 @@ export default function Hero({
   userTokens = 0,
   whitelistStatus = null,
   isLoadingWhitelist = false,
-  checkWhitelistStatus
+  checkWhitelistStatus,
+  initialChecksDone = false, // Valor padrão para a nova propriedade
+  onPurchaseComplete
 }: HeroProps) {
   const handleScrollToTokenCTA = () => {
     const tokenCTASection = document.getElementById("token-cta-section");
@@ -105,7 +109,7 @@ export default function Hero({
             </div>
           </div>
 
-          {/* Phone Display - Now passing all new props */}
+          {/* Phone Display - Passando a nova propriedade initialChecksDone */}
           <div className="flex justify-center lg:justify-end">
             <div className="w-full max-w-[300px]">
               <Phone3D 
@@ -115,6 +119,8 @@ export default function Hero({
                 whitelistStatus={whitelistStatus}
                 isLoadingWhitelist={isLoadingWhitelist}
                 checkWhitelistStatus={checkWhitelistStatus}
+                initialChecksDone={initialChecksDone}
+                onPurchaseComplete={onPurchaseComplete}
               />
             </div>
           </div>
