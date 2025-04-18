@@ -50,49 +50,53 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           password: ${{ secrets.SERVER_PASSWORD }}
           command_timeout: "30m"
+          # Pass the GitHub token as an environment variable to the script
           script: |
+            # Make the GitHub token available as an environment variable
+            export GH_TOKEN=${{ secrets.GH_TOKEN }}
+
             echo "Starting Presale deployment process..."
-            
+
             # DISK CLEANUP - PRE-DEPLOYMENT
             echo "Checking disk space before deployment..."
             df -h
-            
+
             echo "Cleaning Docker system before deployment..."
             # Remove all unused Docker resources related to presale only
             docker container ls -a | grep presale | awk '{print $1}' | xargs -r docker container rm -f
             docker image ls | grep presale | awk '{print $3}' | xargs -r docker image rm -f
-            
+
             # Check if the presale directory exists
             if [ -d ~/presale ]; then
               echo "Updating existing repository..."
               cd ~/presale
-              
-              # Fix the remote URL
-              git remote set-url origin https://github.com/syptor/presale.git
-              
+
+              # Fix the remote URL using the token
+              git remote set-url origin https://$GH_TOKEN@github.com/syptor/presale.git
+
               # Update repository
               git fetch origin
               git reset --hard origin/main
             else
-              # Fresh clone if directory doesn't exist
+              # Fresh clone if directory doesn't exist using the token
               echo "Directory doesn't exist. Cloning fresh repository..."
               cd ~
-              git clone https://github.com/syptor/presale.git presale
+              git clone https://$GH_TOKEN@github.com/syptor/presale.git presale
               cd presale
             fi
-            
+
             # Continue with deployment
             cd ~/presale
-            
+
             # Set Docker build arguments
             echo "Setting Docker build arguments for better performance..."
             export DOCKER_BUILDKIT=1
             export COMPOSE_DOCKER_CLI_BUILD=1
-            
+
             # Build Docker image
             echo "Building Presale Docker image..."
             docker-compose build --no-cache presale
-            
+
             # Check for issues during build
             if [ $? -ne 0 ]; then
               echo "Docker build failed. Attempting more aggressive cleanup..."
@@ -110,15 +114,15 @@ jobs:
             echo "Checking Presale service status..."
             sleep 10
             docker-compose ps
-            
-            # DISK CLEANUP - POST-DEPLOYMENT 
+
+            # DISK CLEANUP - POST-DEPLOYMENT
             echo "Final system cleanup..."
             # Remove unused images related to this project
             docker image prune -af
-            
+
             # Remove build cache
             docker builder prune -af
-            
+
             # Show final disk space
             echo "Final disk space:"
             df -h

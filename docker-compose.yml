@@ -4,7 +4,7 @@ services:
   presale:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.yml # Changed from Dockerfile to dockerfile.yml
     container_name: presale
     restart: unless-stopped
     environment:
