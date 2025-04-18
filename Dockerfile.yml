@@ -3,11 +3,11 @@ FROM node:20-alpine
 WORKDIR /app
 
 # Install Python and build tools needed for node-gyp
-RUN apk update && apk add --no-cache python3 make g++
+RUN apk update && apk add --no-cache python3 make g++ linux-headers
 
 # Copy package files and install dependencies
 COPY package.json package-lock.json* ./
-RUN npm ci
+RUN npm install --force
 
 # Copy application code
 COPY . .
