@@ -57,14 +57,9 @@ jobs:
 
             echo "Starting Presale deployment process..."
 
-            # DISK CLEANUP - PRE-DEPLOYMENT
+            # DISK CLEANUP - PRE-DEPLOYMENT (only checking space)
             echo "Checking disk space before deployment..."
             df -h
-
-            echo "Cleaning Docker system before deployment..."
-            # Remove all unused Docker resources related to presale only
-            docker container ls -a | grep presale | awk '{print $1}' | xargs -r docker container rm -f
-            docker image ls | grep presale | awk '{print $3}' | xargs -r docker image rm -f
 
             # Check if the presale directory exists
             if [ -d ~/presale ]; then
@@ -95,7 +90,7 @@ jobs:
 
             # Build Docker image
             echo "Building Presale Docker image..."
-            docker-compose build --no-cache presale
+            docker-compose build presale
 
             # Check for issues during build
             if [ $? -ne 0 ]; then
@@ -115,13 +110,17 @@ jobs:
             sleep 10
             docker-compose ps
 
-            # DISK CLEANUP - POST-DEPLOYMENT
-            echo "Final system cleanup..."
-            # Remove unused images related to this project
-            docker image prune -af
-
-            # Remove build cache
-            docker builder prune -af
+            # DISK CLEANUP - POST-DEPLOYMENT (safe to clean up old resources now)
+            echo "Cleaning up old containers and images..."
+            # Remove dangling containers related to presale but not currently running
+            docker container ls -a | grep presale | grep "Exited" | awk '{print $1}' | xargs -r docker container rm -f
+            
+            # Remove old/dangling images related to presale
+            docker image ls | grep "<none>" | grep presale | awk '{print $3}' | xargs -r docker image rm -f
+            
+            # General cleanup of unused resources
+            docker image prune -f
+            docker builder prune -f
 
             # Show final disk space
             echo "Final disk space:"

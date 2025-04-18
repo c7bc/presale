@@ -38,8 +38,8 @@ interface Phone3DProps {
   whitelistStatus?: WhitelistStatus | null;
   isLoadingWhitelist?: boolean;
   checkWhitelistStatus?: () => Promise<WhitelistStatus | null>;
-  initialChecksDone?: boolean; // Nova propriedade adicionada
-  onPurchaseComplete?: (forceRefresh?: boolean) => Promise<void>; // Propriedade adicional
+  initialChecksDone?: boolean; // New property added
+  onPurchaseComplete?: (forceRefresh?: boolean) => Promise<void>; // Additional property
 }
 
 export default function Phone3D({ 
@@ -48,7 +48,7 @@ export default function Phone3D({
   whitelistStatus = null,
   isLoadingWhitelist = false,
   checkWhitelistStatus,
-  initialChecksDone = false, // Valor padrão para a nova propriedade
+  initialChecksDone = false, // Default value for the new property
   onPurchaseComplete
 }: Phone3DProps) {
   // Initial angles
@@ -656,22 +656,22 @@ export default function Phone3D({
               </div>
             </div>
           ) : walletConnected && isAuthenticated && !initialChecksDone ? (
-            // NOVO: Estado de carregamento para verificação inicial
+            // NEW: Loading state for initial checks
             <div className={styles.phoneContent}>
               <div className="text-center">
                 <div className="w-12 h-12 rounded-full bg-blue-500/20 mx-auto flex items-center justify-center mb-2">
                   <Loader2 className="w-6 h-6 text-blue-400 animate-spin" />
                 </div>
-                <h2 className="text-base text-white font-bold mb-1 whitespace-nowrap">Carregando Dados</h2>
+                <h2 className="text-base text-white font-bold mb-1 whitespace-nowrap">Loading Data</h2>
                 <p className="text-white/70 text-xs mb-4 whitespace-normal px-4">
-                  Verificando status da sua carteira. Aguarde alguns segundos...
+                  Verifying your wallet status. Please wait a moment...
                 </p>
                 
                 <div 
                   className="bg-red-500/20 px-3 py-1 rounded-full cursor-pointer mt-4 inline-block"
                   onClick={toggleWalletConnection}
                 >
-                  <p className="text-white text-xs font-bold whitespace-nowrap">Desconectar</p>
+                  <p className="text-white text-xs font-bold whitespace-nowrap">Disconnect</p>
                 </div>
               </div>
             </div>
