@@ -1,5 +1,13 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Wallet, AlertCircle, Check, Info, Loader2, RefreshCw, ExternalLink } from "lucide-react";
+import {
+  Wallet,
+  AlertCircle,
+  Check,
+  Info,
+  Loader2,
+  RefreshCw,
+  ExternalLink,
+} from "lucide-react";
 import BorderedRectangleSVG from "./BorderedRectangleSVG";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { Transaction } from "@solana/web3.js";
@@ -25,17 +33,18 @@ interface TokenCTAProps {
   initialChecksDone?: boolean; // Nova propriedade para corrigir loading infinito
 }
 
-export default function TokenCTA({ 
-  presaleData, 
+export default function TokenCTA({
+  presaleData,
   isAuthenticated = false,
-  whitelistStatus, 
+  whitelistStatus,
   isLoadingWhitelist = false,
   checkWhitelistStatus,
   onPurchaseComplete,
-  initialChecksDone = false // Valor padrão para a nova propriedade
+  initialChecksDone = false, // Valor padrão para a nova propriedade
 }: TokenCTAProps) {
   // Wallet connection
-  const { wallet, publicKey, disconnect, connect, sendTransaction } = useWallet();
+  const { wallet, publicKey, disconnect, connect, sendTransaction } =
+    useWallet();
   const { authenticate, token } = useAuth();
   const [connected, setConnected] = useState(false);
   const [, setWalletAddress] = useState("");
@@ -45,7 +54,7 @@ export default function TokenCTA({
   const [isProcessing, setIsProcessing] = useState(false);
   const [isPurchaseComplete, setIsPurchaseComplete] = useState(false);
   const [transactionId, setTransactionId] = useState("");
-  
+
   // Status da whitelist
   const isWhitelisted = isAuthenticated && whitelistStatus?.verified === true;
   const [isVerifying, setIsVerifying] = useState(false);
@@ -55,17 +64,18 @@ export default function TokenCTA({
     SOL: presaleData?.tokenPrices?.SOL || 250.75,
     USDT: presaleData?.tokenPrices?.USDT || 1,
     USDC: presaleData?.tokenPrices?.USDC || 1,
-    lastUpdated: presaleData?.tokenPrices?.lastUpdated || new Date().toISOString()
+    lastUpdated:
+      presaleData?.tokenPrices?.lastUpdated || new Date().toISOString(),
   });
   const currentPrice = presaleData?.currentPhase?.token_price || 0.01; // Current token price in USD
 
   // Token Purchase states
   const [tokenAmount, setTokenAmount] = useState(10000);
-  
+
   // State for presale phases - initialize with data from API if available
   const [phases, setPhases] = useState(() => {
     if (presaleData?.allPhases && presaleData.allPhases.length > 0) {
-      return presaleData.allPhases.map(phase => {
+      return presaleData.allPhases.map((phase) => {
         // Map API data structure to component's expected structure
         return {
           phase: phase.phase_number,
@@ -73,13 +83,14 @@ export default function TokenCTA({
           totalTokens: phase.allocation_amount,
           soldTokens: phase.tokens_sold,
           status: phase.is_active ? "active" : "upcoming",
-          nextPrice: phase.phase_number < presaleData.allPhases.length 
-            ? `$${presaleData.allPhases[phase.phase_number].token_price}` 
-            : "$1.00+",
+          nextPrice:
+            phase.phase_number < presaleData.allPhases.length
+              ? `$${presaleData.allPhases[phase.phase_number].token_price}`
+              : "$1.00+",
           potentialROI: calculatePotentialROI(phase.token_price),
           name: phase.name,
           description: phase.description,
-          id: phase.id
+          id: phase.id,
         };
       });
     } else {
@@ -95,7 +106,7 @@ export default function TokenCTA({
           potentialROI: "10x",
           id: "phase1",
           name: "Seed Round",
-          description: "Early supporters round"
+          description: "Early supporters round",
         },
         {
           phase: 2,
@@ -107,7 +118,7 @@ export default function TokenCTA({
           potentialROI: "5x",
           id: "phase2",
           name: "Private Sale",
-          description: "Private allocation round"
+          description: "Private allocation round",
         },
         {
           phase: 3,
@@ -119,7 +130,7 @@ export default function TokenCTA({
           potentialROI: "2x+",
           id: "phase3",
           name: "Public Sale",
-          description: "Final presale round"
+          description: "Final presale round",
         },
       ];
     }
@@ -137,7 +148,7 @@ export default function TokenCTA({
   function calculatePotentialROI(tokenPrice: number): string {
     const estimatedLaunchPrice = 0.5; // Estimated price at launch
     const roi = estimatedLaunchPrice / tokenPrice;
-    
+
     if (roi >= 10) return `${Math.floor(roi)}x`;
     return `${roi.toFixed(1)}x`;
   }
@@ -145,26 +156,35 @@ export default function TokenCTA({
   // Update phases when presaleData changes
   useEffect(() => {
     if (presaleData?.allPhases && presaleData.allPhases.length > 0) {
-      setPhases(presaleData.allPhases.map(phase => {
-        // Find next phase price
-        const nextPhaseIndex = presaleData.allPhases.findIndex(p => p.phase_number === phase.phase_number + 1);
-        const nextPrice = nextPhaseIndex >= 0 
-          ? `$${presaleData.allPhases[nextPhaseIndex].token_price}`
-          : "$1.00+";
-          
-        return {
-          phase: phase.phase_number,
-          price: `$${phase.token_price}`,
-          totalTokens: phase.allocation_amount,
-          soldTokens: phase.tokens_sold,
-          status: phase.is_active ? "active" : phase.tokens_sold >= phase.allocation_amount ? "completed" : "upcoming",
-          nextPrice: nextPrice,
-          potentialROI: calculatePotentialROI(phase.token_price),
-          name: phase.name,
-          description: phase.description,
-          id: phase.id
-        };
-      }));
+      setPhases(
+        presaleData.allPhases.map((phase) => {
+          // Find next phase price
+          const nextPhaseIndex = presaleData.allPhases.findIndex(
+            (p) => p.phase_number === phase.phase_number + 1
+          );
+          const nextPrice =
+            nextPhaseIndex >= 0
+              ? `$${presaleData.allPhases[nextPhaseIndex].token_price}`
+              : "$1.00+";
+
+          return {
+            phase: phase.phase_number,
+            price: `$${phase.token_price}`,
+            totalTokens: phase.allocation_amount,
+            soldTokens: phase.tokens_sold,
+            status: phase.is_active
+              ? "active"
+              : phase.tokens_sold >= phase.allocation_amount
+              ? "completed"
+              : "upcoming",
+            nextPrice: nextPrice,
+            potentialROI: calculatePotentialROI(phase.token_price),
+            name: phase.name,
+            description: phase.description,
+            id: phase.id,
+          };
+        })
+      );
     }
   }, [presaleData]);
 
@@ -175,10 +195,17 @@ export default function TokenCTA({
         SOL: presaleData.tokenPrices.SOL || tokenPrices.SOL,
         USDT: presaleData.tokenPrices.USDT || tokenPrices.USDT,
         USDC: presaleData.tokenPrices.USDC || tokenPrices.USDC,
-        lastUpdated: presaleData.tokenPrices.lastUpdated || tokenPrices.lastUpdated
+        lastUpdated:
+          presaleData.tokenPrices.lastUpdated || tokenPrices.lastUpdated,
       });
     }
-  }, [presaleData, tokenPrices.SOL, tokenPrices.USDC, tokenPrices.USDT, tokenPrices.lastUpdated]);
+  }, [
+    presaleData,
+    tokenPrices.SOL,
+    tokenPrices.USDC,
+    tokenPrices.USDT,
+    tokenPrices.lastUpdated,
+  ]);
 
   // Simulate token sales increasing over time (only if not using real API data)
   useEffect(() => {
@@ -186,46 +213,48 @@ export default function TokenCTA({
     if (presaleData?.allPhases && presaleData.allPhases.length > 0) {
       return;
     }
-    
+
     const incrementSoldTokens = () => {
-      setPhases(prevPhases => {
+      setPhases((prevPhases) => {
         const updatedPhases = [...prevPhases];
-        const activePhaseIndex = updatedPhases.findIndex(p => p.status === "active");
-        
+        const activePhaseIndex = updatedPhases.findIndex(
+          (p) => p.status === "active"
+        );
+
         if (activePhaseIndex !== -1) {
           const randomIncrement = Math.floor(Math.random() * 9000) + 1000; // Random between 1000-10000
           const activePhase = updatedPhases[activePhaseIndex];
-          
+
           // Increment sold tokens
           let newSoldTokens = activePhase.soldTokens + randomIncrement;
-          
+
           // Check if phase is completed
           if (newSoldTokens >= activePhase.totalTokens) {
             newSoldTokens = activePhase.totalTokens;
             updatedPhases[activePhaseIndex].status = "completed";
-            
+
             // Activate next phase if available
             if (activePhaseIndex < updatedPhases.length - 1) {
               updatedPhases[activePhaseIndex + 1].status = "active";
             }
           }
-          
+
           updatedPhases[activePhaseIndex].soldTokens = newSoldTokens;
         }
-        
+
         return updatedPhases;
       });
     };
 
     // Increment every hour in real-world, but every 30 seconds for demo
     const intervalId = setInterval(incrementSoldTokens, 30000);
-    
+
     // Fetch initial token prices if not already available from presaleData
     const fetchTokenPrices = async () => {
       try {
         // Only fetch if we don't have current data
         if (!presaleData?.tokenPrices) {
-          const response = await fetch('/api/presale/status');
+          const response = await fetch("/api/presale/status");
           if (response.ok) {
             const data = await response.json();
             setTokenPrices(data.tokenPrices);
@@ -235,9 +264,9 @@ export default function TokenCTA({
         console.error("Failed to fetch token prices:", error);
       }
     };
-    
+
     fetchTokenPrices();
-    
+
     return () => clearInterval(intervalId);
   }, [presaleData]);
 
@@ -246,7 +275,9 @@ export default function TokenCTA({
     if (publicKey) {
       setConnected(true);
       const address = publicKey.toString();
-      setWalletAddress(`${address.substring(0, 4)}...${address.substring(address.length - 4)}`);
+      setWalletAddress(
+        `${address.substring(0, 4)}...${address.substring(address.length - 4)}`
+      );
     } else {
       setConnected(false);
       setWalletAddress("");
@@ -254,18 +285,18 @@ export default function TokenCTA({
   }, [publicKey]);
 
   // Find current active phase
-  const activePhase = phases.find(phase => phase.status === "active");
+  const activePhase = phases.find((phase) => phase.status === "active");
   const activePhaseId = activePhase?.id || presaleData?.currentPhase?.id;
 
   // Calculate payment amounts
   const paymentAmount = (() => {
     const totalCost = tokenAmount * currentPrice; // Cost in USD
-    
-    switch(paymentCurrency) {
-      case 'SOL':
+
+    switch (paymentCurrency) {
+      case "SOL":
         return totalCost / tokenPrices.SOL;
-      case 'USDT':
-      case 'USDC':
+      case "USDT":
+      case "USDC":
         return totalCost; // 1:1 with USD
       default:
         return totalCost / tokenPrices.SOL;
@@ -274,7 +305,8 @@ export default function TokenCTA({
 
   // Potential value calculations
   const potentialValue = tokenAmount * 0.5; // Estimated value at launch
-  const potentialROI = (potentialValue / (tokenAmount * currentPrice) - 1) * 100;
+  const potentialROI =
+    (potentialValue / (tokenAmount * currentPrice) - 1) * 100;
 
   const handleConnectWallet = async () => {
     if (connected && publicKey) {
@@ -291,9 +323,9 @@ export default function TokenCTA({
       }
     } else {
       // Show wallet selection modal
-      document.querySelector('.wallet-adapter-button')?.dispatchEvent(
-        new MouseEvent('click', { bubbles: true })
-      );
+      document
+        .querySelector(".wallet-adapter-button")
+        ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     }
   };
 
@@ -304,10 +336,10 @@ export default function TokenCTA({
       toast.error("Verification function not available");
       return;
     }
-    
+
     setIsVerifying(true);
     const verifyToast = toast.loading("Checking whitelist status...");
-    
+
     try {
       await checkWhitelistStatus();
       toast.success("Verification status updated", { id: verifyToast });
@@ -346,20 +378,22 @@ export default function TokenCTA({
 
     try {
       // Step 1: Request transaction from backend
-      console.log(`[TokenCTA] Requesting transaction from backend for ${tokenAmount} tokens with ${paymentCurrency}`);
-      
+      console.log(
+        `[TokenCTA] Requesting transaction from backend for ${tokenAmount} tokens with ${paymentCurrency}`
+      );
+
       const purchaseResponse = await fetch("/api/presale/purchase", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           phaseId: activePhaseId,
           paymentCurrency: paymentCurrency,
           paymentAmount: paymentAmount,
           paymentTxId: "pending",
-          amount: tokenAmount
+          amount: tokenAmount,
         }),
       });
 
@@ -372,7 +406,8 @@ export default function TokenCTA({
 
       // Parse response with transaction data
       const purchaseData = await purchaseResponse.json();
-      const { serializedTransaction: base64Transaction, lastValidBlockHeight } = purchaseData;
+      const { serializedTransaction: base64Transaction, lastValidBlockHeight } =
+        purchaseData;
 
       if (!base64Transaction) {
         toast.dismiss(purchaseToast);
@@ -382,13 +417,17 @@ export default function TokenCTA({
 
       // Step 2: Deserialize transaction
       console.log("[TokenCTA] Deserializing transaction...");
-      const transactionBuffer = Buffer.from(base64Transaction, 'base64');
+      const transactionBuffer = Buffer.from(base64Transaction, "base64");
       const transaction = Transaction.from(transactionBuffer);
-      
+
       // Step 3: Get latest blockhash using robustConnection
       try {
-        console.log("[TokenCTA] Getting latest blockhash using robustConnection...");
-        const latestBlockhash = await robustConnection.getLatestBlockhash('confirmed');
+        console.log(
+          "[TokenCTA] Getting latest blockhash using robustConnection..."
+        );
+        const latestBlockhash = await robustConnection.getLatestBlockhash(
+          "confirmed"
+        );
         transaction.recentBlockhash = latestBlockhash.blockhash;
         transaction.feePayer = publicKey;
       } catch (error) {
@@ -401,27 +440,33 @@ export default function TokenCTA({
       // Step 4: Send transaction via robustConnection
       let signature;
       try {
-        toast.loading("Please sign the payment transaction...", { id: purchaseToast });
+        toast.loading("Please sign the payment transaction...", {
+          id: purchaseToast,
+        });
         console.log("[TokenCTA] Sending transaction via robustConnection...");
         signature = await robustConnection.sendTransaction(transaction, {
-          publicKey, 
-          sendTransaction
+          publicKey,
+          sendTransaction,
         });
-        
+
         console.log(`[TokenCTA] Transaction sent with signature: ${signature}`);
-        toast.loading("Processing payment transaction...", { id: purchaseToast });
+        toast.loading("Processing payment transaction...", {
+          id: purchaseToast,
+        });
       } catch (error: unknown) {
         console.error("[TokenCTA] Error sending transaction:", error);
-        
+
         toast.dismiss(purchaseToast);
-        
+
         // Provide clear error messages based on the error type
         if (error instanceof Error) {
           if (error.message.includes("Transaction simulation failed")) {
-            if (paymentCurrency === 'SOL') {
+            if (paymentCurrency === "SOL") {
               toast.error("Insufficient SOL balance for this purchase");
             } else {
-              toast.error(`Insufficient ${paymentCurrency} balance for this purchase`);
+              toast.error(
+                `Insufficient ${paymentCurrency} balance for this purchase`
+              );
             }
           } else if (error.message.includes("User rejected")) {
             toast.error("Transaction was rejected by user");
@@ -437,37 +482,52 @@ export default function TokenCTA({
       // Step 5: Wait for transaction confirmation
       try {
         console.log("[TokenCTA] Waiting for transaction confirmation...");
-        const confirmation = await robustConnection.confirmTransaction({
-          signature,
-          blockhash: transaction.recentBlockhash!,
-          lastValidBlockHeight: lastValidBlockHeight,
-        }, 'confirmed');
+        const confirmation = await robustConnection.confirmTransaction(
+          {
+            signature,
+            blockhash: transaction.recentBlockhash!,
+            lastValidBlockHeight: lastValidBlockHeight,
+          },
+          "confirmed"
+        );
 
         if (confirmation?.value?.err) {
           toast.dismiss(purchaseToast);
-          toast.error(`Transaction failed on blockchain: ${JSON.stringify(confirmation.value.err)}`);
-          throw new Error(`Transaction failed on blockchain: ${JSON.stringify(confirmation.value.err)}`);
+          toast.error(
+            `Transaction failed on blockchain: ${JSON.stringify(
+              confirmation.value.err
+            )}`
+          );
+          throw new Error(
+            `Transaction failed on blockchain: ${JSON.stringify(
+              confirmation.value.err
+            )}`
+          );
         }
-        
-        toast.loading("Payment confirmed! Processing tokens...", { id: purchaseToast });
+
+        toast.loading("Payment confirmed! Processing tokens...", {
+          id: purchaseToast,
+        });
       } catch (error) {
         console.error("[TokenCTA] Transaction confirmation error:", error);
         toast.dismiss(purchaseToast);
-        toast.error("Transaction confirmation failed. Please check your wallet for details.");
+        toast.error(
+          "Transaction confirmation failed. Please check your wallet for details."
+        );
         throw error;
       }
 
       try {
         console.log("[TokenCTA] Confirming transaction with backend...");
-        
+
         // Armazenar o token para evitar problemas de sincronização
         const authToken = token;
-        
+
         const confirmResponse = await fetch("/api/presale/confirm-purchase", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${authToken}`,
+            Authorization: `Bearer ${authToken}`,
           },
           body: JSON.stringify({
             txId: signature,
@@ -476,10 +536,10 @@ export default function TokenCTA({
             token: authToken,
             tokenAmount: tokenAmount, // Adicione o tokenAmount aqui
             paymentAmount: paymentAmount, // Adicione o paymentAmount aqui
-            paymentCurrency: paymentCurrency // Adicione a moeda também
+            paymentCurrency: paymentCurrency, // Adicione a moeda também
           }),
         });
-      
+
         if (!confirmResponse.ok) {
           let errorData;
           try {
@@ -488,65 +548,91 @@ export default function TokenCTA({
             console.error("[TokenCTA] Error parsing error response:", e);
             errorData = { error: "Failed to confirm transaction" };
           }
-          
+
           console.error("[TokenCTA] Confirmation failed:", errorData);
           toast.dismiss(purchaseToast);
           toast.error(errorData.error || "Failed to confirm token purchase");
-          
+
           // Verificar se o erro está relacionado à extração de detalhes da transação
-          if (errorData.error?.includes("extract transaction details") || 
-              errorData.error?.includes("Could not extract") ||
-              errorData.error?.includes("Transaction format is invalid")) {
+          if (
+            errorData.error?.includes("extract transaction details") ||
+            errorData.error?.includes("Could not extract") ||
+            errorData.error?.includes("Transaction format is invalid")
+          ) {
             console.log("[TokenCTA] Transaction verification issue detected");
-            toast.error("Transaction confirmed on blockchain, but metadata could not be read. Please contact support with your transaction ID.");
-            
+            toast.error(
+              "Transaction confirmed on blockchain, but metadata could not be read. Please contact support with your transaction ID."
+            );
+
             // Ainda assim, considerar a compra como bem-sucedida para o usuário
             // já que o pagamento foi enviado, mas o sistema não conseguiu ler os detalhes
             setTransactionId(signature);
             setIsPurchaseComplete(true);
-            
+
             // Notificar o usuário sobre o que aconteceu
             setTimeout(() => {
-              toast.success("Your payment was sent successfully! Save your transaction ID and contact support to confirm token delivery.");
+              toast.success(
+                "Your payment was sent successfully! Save your transaction ID and contact support to confirm token delivery."
+              );
             }, 1000);
-            
+
             return; // Sair do fluxo de erro
           }
-          
-          throw new Error(errorData.error || "Failed to confirm token purchase");
+
+          throw new Error(
+            errorData.error || "Failed to confirm token purchase"
+          );
         }
-      
+
         // Resto do código permanece o mesmo...
         const confirmData = await confirmResponse.json();
 
         // Check if we received a token transaction to sign
-        if (confirmData.tokenTransaction && confirmData.tokenTransaction.serializedTransaction) {
-          toast.loading("Please sign the token receipt transaction...", { id: purchaseToast });
-          
+        if (
+          confirmData.tokenTransaction &&
+          confirmData.tokenTransaction.serializedTransaction
+        ) {
+          toast.loading("Please sign the token receipt transaction...", {
+            id: purchaseToast,
+          });
+
           // Process the token transaction (LSHARK tokens being sent to user)
-          const tokenTxBuffer = Buffer.from(confirmData.tokenTransaction.serializedTransaction, 'base64');
+          const tokenTxBuffer = Buffer.from(
+            confirmData.tokenTransaction.serializedTransaction,
+            "base64"
+          );
           const tokenTransaction = Transaction.from(tokenTxBuffer);
-          
+
           // Update the blockhash
-          const latestBlockhash = await robustConnection.getLatestBlockhash('confirmed');
+          const latestBlockhash = await robustConnection.getLatestBlockhash(
+            "confirmed"
+          );
           tokenTransaction.recentBlockhash = latestBlockhash.blockhash;
           tokenTransaction.feePayer = publicKey;
-          
+
           // Sign and send the token transaction
-          const tokenTxSignature = await robustConnection.sendTransaction(tokenTransaction, {
-            publicKey,
-            sendTransaction
-          });
-          
-          console.log(`[TokenCTA] Token transaction sent with signature: ${tokenTxSignature}`);
-          
+          const tokenTxSignature = await robustConnection.sendTransaction(
+            tokenTransaction,
+            {
+              publicKey,
+              sendTransaction,
+            }
+          );
+
+          console.log(
+            `[TokenCTA] Token transaction sent with signature: ${tokenTxSignature}`
+          );
+
           // Wait for token transaction confirmation
-          await robustConnection.confirmTransaction({
-            signature: tokenTxSignature,
-            blockhash: tokenTransaction.recentBlockhash!,
-            lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
-          }, 'confirmed');
-          
+          await robustConnection.confirmTransaction(
+            {
+              signature: tokenTxSignature,
+              blockhash: tokenTransaction.recentBlockhash!,
+              lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
+            },
+            "confirmed"
+          );
+
           console.log("[TokenCTA] Token transaction confirmed");
         }
 
@@ -558,80 +644,116 @@ export default function TokenCTA({
         setIsPurchaseComplete(true);
 
         // Update local phase data to reflect purchase
-        setPhases(prevPhases => {
+        setPhases((prevPhases) => {
           const updatedPhases = [...prevPhases];
-          const activePhaseIndex = updatedPhases.findIndex(p => p.status === "active");
-          
+          const activePhaseIndex = updatedPhases.findIndex(
+            (p) => p.status === "active"
+          );
+
           if (activePhaseIndex !== -1) {
             updatedPhases[activePhaseIndex].soldTokens += tokenAmount;
-            
+
             // Check if phase is completed
-            if (updatedPhases[activePhaseIndex].soldTokens >= updatedPhases[activePhaseIndex].totalTokens) {
-              updatedPhases[activePhaseIndex].soldTokens = updatedPhases[activePhaseIndex].totalTokens;
+            if (
+              updatedPhases[activePhaseIndex].soldTokens >=
+              updatedPhases[activePhaseIndex].totalTokens
+            ) {
+              updatedPhases[activePhaseIndex].soldTokens =
+                updatedPhases[activePhaseIndex].totalTokens;
               updatedPhases[activePhaseIndex].status = "completed";
-              
+
               // Activate next phase if available
               if (activePhaseIndex < updatedPhases.length - 1) {
                 updatedPhases[activePhaseIndex + 1].status = "active";
               }
             }
           }
-          
+
           return updatedPhases;
         });
 
         // Update local storage with new token count
         try {
-          const currentTokens = Number(localStorage.getItem('userTokens') || '0');
+          const currentTokens = Number(
+            localStorage.getItem("userTokens") || "0"
+          );
           const newTotal = currentTokens + tokenAmount;
-          localStorage.setItem('userTokens', newTotal.toString());
+          localStorage.setItem("userTokens", newTotal.toString());
         } catch (storageError) {
-          console.error("Failed to update local storage token count:", storageError);
+          console.error(
+            "Failed to update local storage token count:",
+            storageError
+          );
         }
 
         // Execute callback to update tokens in the user interface
         if (onPurchaseComplete) {
-          console.log("[TokenCTA] Calling onPurchaseComplete to update token count");
+          console.log(
+            "[TokenCTA] Calling onPurchaseComplete to update token count"
+          );
           await onPurchaseComplete(true);
         }
       } catch (confirmError) {
-        console.error("[TokenCTA] Error in confirmation process:", confirmError);
+        console.error(
+          "[TokenCTA] Error in confirmation process:",
+          confirmError
+        );
         toast.dismiss(purchaseToast);
-        toast.error("Payment processed, but there was an issue delivering tokens. Please contact support.");
+        toast.error(
+          "Payment processed, but there was an issue delivering tokens. Please contact support."
+        );
         throw confirmError;
       }
     } catch (error) {
       console.error("[TokenCTA] Error purchasing tokens:", error);
       // Make sure loading toast is dismissed if it's still showing
       toast.dismiss(purchaseToast);
-      
+
       // FIX: Improved error handling with better message formatting
       if (error instanceof Error) {
         let errorMessage = error.message;
-        
+
         // Check for blockchain error object
         if (errorMessage.includes("[object Object]")) {
-          errorMessage = "Transaction failed on blockchain. Please check your balance and try again.";
+          errorMessage =
+            "Transaction failed on blockchain. Please check your balance and try again.";
         }
-        
+
         // Display meaningful error message without checking isToast (which doesn't exist)
         toast.error(errorMessage);
       } else {
-        toast.error("An unexpected error occurred during purchase. Please try again later.");
+        toast.error(
+          "An unexpected error occurred during purchase. Please try again later."
+        );
       }
     } finally {
       setIsProcessing(false);
     }
-  }, [connected, publicKey, token, tokenAmount, paymentCurrency, paymentAmount, activePhaseId, isWhitelisted, onPurchaseComplete, sendTransaction]);
+  }, [
+    connected,
+    publicKey,
+    token,
+    tokenAmount,
+    paymentCurrency,
+    paymentAmount,
+    activePhaseId,
+    isWhitelisted,
+    onPurchaseComplete,
+    sendTransaction,
+  ]);
 
-  const handleSliderChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
+  const handleSliderChange = (
+    event: React.ChangeEvent<HTMLInputElement>
+  ): void => {
     const value = parseInt(event.target.value);
     if (!isNaN(value) && value >= 1000 && value <= 1000000) {
       setTokenAmount(value);
     }
   };
 
-  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
+  const handleInputChange = (
+    event: React.ChangeEvent<HTMLInputElement>
+  ): void => {
     const value = parseInt(event.target.value);
     if (!isNaN(value) && value >= 0 && value <= 1000000) {
       setTokenAmount(value);
@@ -641,21 +763,21 @@ export default function TokenCTA({
   // Function to generate width classes based on percentage
   const getProgressWidth = (soldTokens: number, totalTokens: number) => {
     const percentage = (soldTokens / totalTokens) * 100;
-    
+
     // Map percentage to Tailwind width classes
-    if (percentage <= 0) return 'w-0';
-    if (percentage <= 10) return 'w-[10%]';
-    if (percentage <= 20) return 'w-[20%]';
-    if (percentage <= 25) return 'w-1/4';
-    if (percentage <= 30) return 'w-[30%]';
-    if (percentage <= 40) return 'w-[40%]';
-    if (percentage <= 50) return 'w-1/2';
-    if (percentage <= 60) return 'w-[60%]';
-    if (percentage <= 70) return 'w-[70%]';
-    if (percentage <= 75) return 'w-3/4';
-    if (percentage <= 80) return 'w-[80%]';
-    if (percentage <= 90) return 'w-[90%]';
-    return 'w-full';
+    if (percentage <= 0) return "w-0";
+    if (percentage <= 10) return "w-[10%]";
+    if (percentage <= 20) return "w-[20%]";
+    if (percentage <= 25) return "w-1/4";
+    if (percentage <= 30) return "w-[30%]";
+    if (percentage <= 40) return "w-[40%]";
+    if (percentage <= 50) return "w-1/2";
+    if (percentage <= 60) return "w-[60%]";
+    if (percentage <= 70) return "w-[70%]";
+    if (percentage <= 75) return "w-3/4";
+    if (percentage <= 80) return "w-[80%]";
+    if (percentage <= 90) return "w-[90%]";
+    return "w-full";
   };
 
   const renderPurchaseInterface = () => {
@@ -665,7 +787,9 @@ export default function TokenCTA({
           <div className="w-16 md:w-20 h-16 md:h-20 mb-4 md:mb-6 bg-[rgba(0,77,244,0.2)] rounded-full flex items-center justify-center">
             <Wallet className="w-8 md:w-10 h-8 md:h-10 text-[#26DDFF]" />
           </div>
-          <p className="mb-6 text-white/80 text-center text-sm sm:text-base">Connect your wallet to purchase $SHARK tokens</p>
+          <p className="mb-6 text-white/80 text-center text-sm sm:text-base">
+            Connect your wallet to purchase $SHARK tokens
+          </p>
           <button
             onClick={handleConnectWallet}
             className="flex items-center justify-center px-5 md:px-6 py-2.5 md:py-3 rounded-[23.5px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-base md:text-lg font-bold"
@@ -676,7 +800,7 @@ export default function TokenCTA({
         </div>
       );
     }
-    
+
     // NOVO: Estado de carregamento inicial quando o usuário está autenticado mas as verificações iniciais não foram concluídas
     if (connected && isAuthenticated && !initialChecksDone) {
       return (
@@ -684,8 +808,12 @@ export default function TokenCTA({
           <div className="w-12 md:w-16 h-12 md:h-16 rounded-full bg-blue-500/20 flex items-center justify-center mb-4">
             <Loader2 className="w-6 md:w-8 h-6 md:h-8 text-blue-400 animate-spin" />
           </div>
-          <p className="mb-6 text-white/80 text-center text-sm sm:text-base">Verificando status da sua carteira...</p>
-          <p className="text-white/60 text-xs text-center">Isso pode levar alguns segundos na primeira conexão.</p>
+          <p className="mb-6 text-white/80 text-center text-sm sm:text-base">
+            Verificando status da sua carteira...
+          </p>
+          <p className="text-white/60 text-xs text-center">
+            Isso pode levar alguns segundos na primeira conexão.
+          </p>
           <button
             onClick={handleConnectWallet}
             className="px-4 py-2 bg-red-500/20 text-white text-xs rounded-full mt-4"
@@ -695,7 +823,7 @@ export default function TokenCTA({
         </div>
       );
     }
-    
+
     if (isAuthenticated && !isWhitelisted) {
       return (
         <div className="space-y-5 md:space-y-6 py-8">
@@ -704,15 +832,19 @@ export default function TokenCTA({
               <AlertCircle className="h-6 md:h-8 w-6 md:w-8 text-yellow-400" />
             </div>
           </div>
-          
-          <h4 className="text-lg md:text-xl font-bold text-white text-center">Whitelist Required</h4>
-          
+
+          <h4 className="text-lg md:text-xl font-bold text-white text-center">
+            Whitelist Required
+          </h4>
+
           <div className="bg-[rgba(255,193,7,0.1)] border border-yellow-500/30 rounded-lg p-4 text-white/90 text-sm sm:text-base">
             <p className="mb-3">
-              For Exclusive purposes, our first phases are reserved for members of our Discord server community.
+              For Exclusive purposes, our first phases are reserved for members
+              of our Discord server community.
             </p>
             <p className="mb-3">
-              To purchase tokens, you need to verify your wallet through a simple process:
+              To purchase tokens, you need to verify your wallet through a
+              simple process:
             </p>
             <ol className="list-decimal list-inside space-y-2 mb-3">
               <li>Join our Discord server</li>
@@ -721,23 +853,24 @@ export default function TokenCTA({
               <li>Fill the form with your wallet address and confirm</li>
             </ol>
             <p className="text-xs text-white/70 italic">
-              The process is anonymous and your wallet address will not be visible to other users.
+              The process is anonymous and your wallet address will not be
+              visible to other users.
             </p>
           </div>
-          
+
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
-            <a 
-              href="https://discord.gg/lshark" 
-              target="_blank" 
+            <a
+              href="https://discord.gg/lshark"
+              target="_blank"
               rel="noopener noreferrer"
               className="flex-1 flex items-center justify-center px-4 py-3 rounded-[23.5px] bg-[#5865F2] hover:bg-[#4752C4] text-white text-base font-medium transition-colors"
             >
               <ExternalLink className="w-4 h-4 mr-2" />
               Join Discord
             </a>
-            
-            <button 
-              onClick={handleVerifyWhitelist} 
+
+            <button
+              onClick={handleVerifyWhitelist}
               disabled={isVerifying || isLoadingWhitelist}
               className="flex-1 flex items-center justify-center px-4 py-3 rounded-[23.5px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-base font-medium disabled:opacity-70"
             >
@@ -757,7 +890,7 @@ export default function TokenCTA({
         </div>
       );
     }
-    
+
     if (isWhitelisted && isPurchaseComplete) {
       return (
         <div className="space-y-4 md:space-y-6">
@@ -771,7 +904,8 @@ export default function TokenCTA({
             <div className="flex">
               <AlertCircle className="h-4 w-4 mr-2 flex-shrink-0 mt-0.5" />
               <p>
-                Transaction successful! Your tokens will be available after the presale ends.
+                Your tokens will be available soon. Check your wallet for
+                updates.
               </p>
             </div>
           </div>
@@ -779,11 +913,16 @@ export default function TokenCTA({
           <div className="bg-[rgba(30,90,140,0.27)] backdrop-blur-[15px] rounded-lg p-3 md:p-4 space-y-2 md:space-y-3 text-xs sm:text-sm md:text-base">
             <div className="flex justify-between">
               <span className="text-white/60">Transaction ID:</span>
-              <span className="font-mono text-xs md:text-sm text-white">{transactionId.substring(0, 8)}...{transactionId.substring(transactionId.length - 8)}</span>
+              <span className="font-mono text-xs md:text-sm text-white">
+                {transactionId.substring(0, 8)}...
+                {transactionId.substring(transactionId.length - 8)}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-white/60">Tokens Purchased:</span>
-              <span className="text-white">{tokenAmount.toLocaleString()} $SHARK</span>
+              <span className="text-white">
+                {tokenAmount.toLocaleString()} $SHARK
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-white/60">Price Per Token:</span>
@@ -792,18 +931,22 @@ export default function TokenCTA({
             <div className="flex justify-between">
               <span className="text-white/60">Total Paid:</span>
               <span className="text-white">
-                {paymentCurrency === "SOL" 
-                  ? `${paymentAmount.toFixed(4)} SOL` 
+                {paymentCurrency === "SOL"
+                  ? `${paymentAmount.toFixed(4)} SOL`
                   : `${paymentAmount.toFixed(2)} ${paymentCurrency}`}
               </span>
             </div>
             <div className="flex justify-between">
               <span className="text-white/60">Estimated Value at Launch:</span>
-              <span className="text-[#26DDFF]">${potentialValue.toFixed(2)}</span>
+              <span className="text-[#26DDFF]">
+                ${potentialValue.toFixed(2)}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-white/60">Potential ROI:</span>
-              <span className="text-[#26DDFF]">+{potentialROI.toFixed(0)}%</span>
+              <span className="text-[#26DDFF]">
+                +{potentialROI.toFixed(0)}%
+              </span>
             </div>
           </div>
 
@@ -811,14 +954,14 @@ export default function TokenCTA({
             <div className="flex">
               <Info className="h-4 md:h-5 w-4 md:w-5 text-[#26DDFF] mr-2 flex-shrink-0 mt-0.5" />
               <p className="text-white/80">
-                Your tokens will be available for claiming after the presale ends. You&apos;ll receive 25% of your tokens
-                immediately at TGE, with the remaining 75% vesting linearly over 3 months.
+                Your tokens will be available soon. Check your wallet for
+                updates.
               </p>
             </div>
           </div>
 
-          <button 
-            onClick={() => setIsPurchaseComplete(false)} 
+          <button
+            onClick={() => setIsPurchaseComplete(false)}
             className="w-full px-4 md:px-6 py-3 md:py-4 rounded-[23.5px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-base md:text-lg font-bold"
           >
             Purchase More Tokens
@@ -826,14 +969,21 @@ export default function TokenCTA({
         </div>
       );
     }
-    
+
     if (isWhitelisted) {
       return (
         <div className="space-y-4 md:space-y-6">
           <div className="space-y-2">
             <div className="flex justify-between">
-              <label htmlFor="token-amount" className="text-white/80 text-sm sm:text-base">Number of Tokens</label>
-              <span className="text-xs sm:text-sm text-white/60">Max: 1,000,000</span>
+              <label
+                htmlFor="token-amount"
+                className="text-white/80 text-sm sm:text-base"
+              >
+                Number of Tokens
+              </label>
+              <span className="text-xs sm:text-sm text-white/60">
+                Max: 1,000,000
+              </span>
             </div>
             <input
               type="range"
@@ -855,38 +1005,42 @@ export default function TokenCTA({
                 className="w-24 sm:w-28 px-2 sm:px-3 py-1.5 sm:py-2 bg-[rgba(30,90,140,0.27)] rounded-lg text-white border border-white/10 text-center"
                 aria-label="Enter token amount"
               />
-              <span className="text-white/60 text-xs sm:text-sm">1,000,000</span>
+              <span className="text-white/60 text-xs sm:text-sm">
+                1,000,000
+              </span>
             </div>
           </div>
 
           <div className="bg-[rgba(30,90,140,0.27)] backdrop-blur-[15px] rounded-lg p-3 md:p-4 space-y-2">
-            <div className="text-sm font-medium text-white mb-2">Payment Method</div>
+            <div className="text-sm font-medium text-white mb-2">
+              Payment Method
+            </div>
             <div className="flex gap-2">
-              <button 
-                onClick={() => setPaymentCurrency("SOL")} 
+              <button
+                onClick={() => setPaymentCurrency("SOL")}
                 className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium ${
-                  paymentCurrency === "SOL" 
-                    ? "bg-[#0194FE] text-white" 
+                  paymentCurrency === "SOL"
+                    ? "bg-[#0194FE] text-white"
                     : "bg-[rgba(30,90,140,0.5)] text-white/70 hover:bg-[rgba(30,90,140,0.8)]"
                 }`}
               >
                 SOL
               </button>
-              <button 
-                onClick={() => setPaymentCurrency("USDC")} 
+              <button
+                onClick={() => setPaymentCurrency("USDC")}
                 className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium ${
-                  paymentCurrency === "USDC" 
-                    ? "bg-[#0194FE] text-white" 
+                  paymentCurrency === "USDC"
+                    ? "bg-[#0194FE] text-white"
                     : "bg-[rgba(30,90,140,0.5)] text-white/70 hover:bg-[rgba(30,90,140,0.8)]"
                 }`}
               >
                 USDC
               </button>
-              <button 
-                onClick={() => setPaymentCurrency("USDT")} 
+              <button
+                onClick={() => setPaymentCurrency("USDT")}
                 className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium ${
-                  paymentCurrency === "USDT" 
-                    ? "bg-[#0194FE] text-white" 
+                  paymentCurrency === "USDT"
+                    ? "bg-[#0194FE] text-white"
                     : "bg-[rgba(30,90,140,0.5)] text-white/70 hover:bg-[rgba(30,90,140,0.8)]"
                 }`}
               >
@@ -903,14 +1057,16 @@ export default function TokenCTA({
             <div className="flex justify-between">
               <span className="text-white/60">Total Cost:</span>
               <span className="text-white">
-                {paymentCurrency === "SOL" 
-                  ? `${paymentAmount.toFixed(4)} SOL` 
+                {paymentCurrency === "SOL"
+                  ? `${paymentAmount.toFixed(4)} SOL`
                   : `${paymentAmount.toFixed(2)} ${paymentCurrency}`}
               </span>
             </div>
             <div className="flex justify-between">
               <span className="text-white/60">Tokens to Receive:</span>
-              <span className="text-white">{tokenAmount.toLocaleString()} $SHARK</span>
+              <span className="text-white">
+                {tokenAmount.toLocaleString()} $SHARK
+              </span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-white/60">Potential Value at Launch:</span>
@@ -926,7 +1082,9 @@ export default function TokenCTA({
             </div>
             <div className="flex justify-between">
               <span className="text-white/60">Potential ROI:</span>
-              <span className="text-[#26DDFF]">+{potentialROI.toFixed(0)}%</span>
+              <span className="text-[#26DDFF]">
+                +{potentialROI.toFixed(0)}%
+              </span>
             </div>
           </div>
 
@@ -948,19 +1106,22 @@ export default function TokenCTA({
           </div>
 
           <p className="text-xs text-white/50 text-center">
-            By purchasing tokens, you agree to our Terms of Service and Privacy Policy.
+            By purchasing tokens, you agree to our Terms of Service and Privacy
+            Policy.
           </p>
         </div>
       );
     }
-    
+
     // Fallback UI for edge cases
     return (
       <div className="flex flex-col justify-center items-center h-[400px] md:h-[500px]">
         <div className="w-12 md:w-16 h-12 md:h-16 rounded-full bg-blue-500/20 flex items-center justify-center mb-4">
           <Loader2 className="w-6 md:w-8 h-6 md:h-8 text-blue-400 animate-spin" />
         </div>
-        <p className="mb-6 text-white/80 text-center text-sm sm:text-base">Checking wallet status...</p>
+        <p className="mb-6 text-white/80 text-center text-sm sm:text-base">
+          Checking wallet status...
+        </p>
         <button
           onClick={handleConnectWallet}
           className="px-4 py-2 bg-red-500/20 text-white text-xs rounded-full mt-4"
@@ -972,7 +1133,10 @@ export default function TokenCTA({
   };
 
   return (
-    <div id="token-cta-section" className="relative w-full py-10 md:py-16 lg:py-20">
+    <div
+      id="token-cta-section"
+      className="relative w-full py-10 md:py-16 lg:py-20"
+    >
       <div className="container mx-auto px-4 sm:px-6">
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-8 md:mb-12 lg:mb-16 text-center">
           $SHARK TOKEN PRESALE
@@ -1010,36 +1174,54 @@ export default function TokenCTA({
                             phase.status === "active"
                               ? "bg-[rgba(0,255,128,0.2)] text-green-400 border border-green-500/30"
                               : phase.status === "upcoming"
-                                ? "bg-[rgba(0,128,255,0.2)] text-blue-400 border border-blue-500/30"
-                                : "bg-white/10 text-white/60 border border-white/20"
+                              ? "bg-[rgba(0,128,255,0.2)] text-blue-400 border border-blue-500/30"
+                              : "bg-white/10 text-white/60 border border-white/20"
                           }`}
                         >
-                          {phase.status.charAt(0).toUpperCase() + phase.status.slice(1)}
+                          {phase.status.charAt(0).toUpperCase() +
+                            phase.status.slice(1)}
                         </span>
                       </div>
 
                       {phase.description && (
-                        <p className="text-xs sm:text-sm text-white/70 mb-1">{phase.description}</p>
+                        <p className="text-xs sm:text-sm text-white/70 mb-1">
+                          {phase.description}
+                        </p>
                       )}
 
                       <div className="grid grid-cols-3 gap-2 md:gap-4 mb-3">
                         <div className="bg-[rgba(30,90,140,0.27)] backdrop-blur-[15px] rounded-xl p-2 md:p-3 text-center">
-                          <p className="text-xs text-white/60 mb-0.5 md:mb-1">Price</p>
-                          <p className="text-sm md:text-lg font-bold text-[#26DDFF]">{phase.price}</p>
+                          <p className="text-xs text-white/60 mb-0.5 md:mb-1">
+                            Price
+                          </p>
+                          <p className="text-sm md:text-lg font-bold text-[#26DDFF]">
+                            {phase.price}
+                          </p>
                         </div>
                         <div className="bg-[rgba(30,90,140,0.27)] backdrop-blur-[15px] rounded-xl p-2 md:p-3 text-center">
-                          <p className="text-xs text-white/60 mb-0.5 md:mb-1">Next Price</p>
-                          <p className="text-sm md:text-lg font-bold text-[#26DDFF]">{phase.nextPrice}</p>
+                          <p className="text-xs text-white/60 mb-0.5 md:mb-1">
+                            Next Price
+                          </p>
+                          <p className="text-sm md:text-lg font-bold text-[#26DDFF]">
+                            {phase.nextPrice}
+                          </p>
                         </div>
                         <div className="bg-[rgba(30,90,140,0.27)] backdrop-blur-[15px] rounded-xl p-2 md:p-3 text-center">
-                          <p className="text-xs text-white/60 mb-0.5 md:mb-1">Potential ROI</p>
-                          <p className="text-sm md:text-lg font-bold text-[#26DDFF]">{phase.potentialROI}</p>
+                          <p className="text-xs text-white/60 mb-0.5 md:mb-1">
+                            Potential ROI
+                          </p>
+                          <p className="text-sm md:text-lg font-bold text-[#26DDFF]">
+                            {phase.potentialROI}
+                          </p>
                         </div>
                       </div>
 
                       <div className="w-full bg-[rgba(0,77,244,0.3)] rounded-full h-2">
-                        <div 
-                          className={`bg-gradient-to-r from-[#00C3FD] to-[#0194FE] h-2 rounded-full ${getProgressWidth(phase.soldTokens, phase.totalTokens)}`}
+                        <div
+                          className={`bg-gradient-to-r from-[#00C3FD] to-[#0194FE] h-2 rounded-full ${getProgressWidth(
+                            phase.soldTokens,
+                            phase.totalTokens
+                          )}`}
                         ></div>
                       </div>
 
@@ -1055,7 +1237,11 @@ export default function TokenCTA({
                               <div className="w-2 h-2 rounded-full bg-[#26DDFF] animate-pulse mr-2"></div>
                               <p>
                                 <span className="text-[#26DDFF] font-medium">
-                                  {((phase.totalTokens - phase.soldTokens) / 1000000).toFixed(1)}M
+                                  {(
+                                    (phase.totalTokens - phase.soldTokens) /
+                                    1000000
+                                  ).toFixed(1)}
+                                  M
                                 </span>{" "}
                                 tokens remaining at this price
                               </p>
@@ -1064,8 +1250,12 @@ export default function TokenCTA({
 
                           <div className="bg-[rgba(0,77,244,0.2)] border border-blue-500/30 rounded-lg p-3 md:p-4 text-xs sm:text-sm">
                             <p className="text-white/90">
-                              <span className="font-bold text-[#26DDFF]">Hot!</span> Tokens are selling fast in this phase. Don&apos;t miss the
-                              opportunity to buy at {phase.price} before the price increases to {phase.nextPrice}.
+                              <span className="font-bold text-[#26DDFF]">
+                                Hot!
+                              </span>{" "}
+                              Tokens are selling fast in this phase. Don&apos;t
+                              miss the opportunity to buy at {phase.price}{" "}
+                              before the price increases to {phase.nextPrice}.
                             </p>
                           </div>
                         </>
@@ -1076,11 +1266,18 @@ export default function TokenCTA({
 
                 <div className="mt-6 md:mt-10 pt-4 md:pt-6 border-t border-white/10">
                   <div className="text-center">
-                    <p className="text-xs sm:text-sm text-white/70 mb-1 md:mb-2">Total Allocation for Presale</p>
-                    <p className="text-xl md:text-2xl font-bold text-white">
-                      {phases.reduce((sum, phase) => sum + phase.totalTokens, 0).toLocaleString()} $SHARK
+                    <p className="text-xs sm:text-sm text-white/70 mb-1 md:mb-2">
+                      Total Allocation for Presale
                     </p>
-                    <p className="text-xs text-white/50 mt-1">15% of Total Supply</p>
+                    <p className="text-xl md:text-2xl font-bold text-white">
+                      {phases
+                        .reduce((sum, phase) => sum + phase.totalTokens, 0)
+                        .toLocaleString()}{" "}
+                      $SHARK
+                    </p>
+                    <p className="text-xs text-white/50 mt-1">
+                      15% of Total Supply
+                    </p>
                   </div>
                 </div>
               </div>
