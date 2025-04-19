@@ -1,0 +1,17 @@
+{
+  "name": "LoanShark Finance",
+  "short_name": "LoanShark",
+  "description": "The revolutionary DeFi lending platform with competitive rates, flexible terms, and seamless user experience.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#012B5A",
+  "theme_color": "#0194FE",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/img/logo.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ]
+}

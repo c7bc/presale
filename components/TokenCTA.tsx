@@ -59,6 +59,20 @@ export default function TokenCTA({
   const isWhitelisted = isAuthenticated && whitelistStatus?.verified === true;
   const [isVerifying, setIsVerifying] = useState(false);
 
+  // Mecanismo de backup para evitar loading infinito
+  const [internalChecksDone, setInternalChecksDone] = useState(false);
+  
+  // Verifica se o estado de autenticação está estável e força concluir as verificações após um tempo
+  useEffect(() => {
+    if (isAuthenticated && !internalChecksDone) {
+      const timer = setTimeout(() => {
+        console.log("[TokenCTA] Forcing internal checks done after timeout");
+        setInternalChecksDone(true);
+      }, 3500);
+      return () => clearTimeout(timer);
+    }
+  }, [isAuthenticated, internalChecksDone]);
+
   // Pricing data - use data from presaleData prop
   const [tokenPrices, setTokenPrices] = useState({
     SOL: presaleData?.tokenPrices?.SOL || 250.75,
@@ -437,23 +451,55 @@ export default function TokenCTA({
         throw new Error("Failed to get latest blockhash. Please try again.");
       }
 
-      // Step 4: Send transaction via robustConnection
+      // Step 4: Send transaction via robustConnection or directly via Phantom
       let signature;
       try {
         toast.loading("Please sign the payment transaction...", {
           id: purchaseToast,
         });
-        console.log("[TokenCTA] Sending transaction via robustConnection...");
-        signature = await robustConnection.sendTransaction(transaction, {
-          publicKey,
-          sendTransaction,
-        });
+        console.log("[TokenCTA] Preparing to send transaction...");
 
-        console.log(`[TokenCTA] Transaction sent with signature: ${signature}`);
+        // Check if the connected wallet is Phantom and use direct method
+        if ("solana" in window && window.solana?.isPhantom) {
+          console.log(
+            "[TokenCTA] Detected Phantom wallet, using direct signAndSendTransaction..."
+          );
+          const phantomProvider = window.solana;
+
+          // Ensure the Phantom provider is connected
+          if (!phantomProvider.isConnected) {
+            await phantomProvider.connect();
+          }
+
+          // Use Phantom's signAndSendTransaction directly
+          const { signature: phantomSignature } =
+            await phantomProvider.signAndSendTransaction(transaction, {
+              skipPreflight: false, // Verify transaction before sending
+              preflightCommitment: "confirmed", // Confirmation level
+              maxRetries: 3, // Retry attempts
+            });
+          signature = phantomSignature;
+          console.log(
+            `[TokenCTA] Transaction sent via Phantom direct method with signature: ${signature}`
+          );
+        } else {
+          // Fallback to wallet adapter's sendTransaction for non-Phantom wallets
+          console.log(
+            "[TokenCTA] Using wallet adapter sendTransaction for non-Phantom wallet..."
+          );
+          signature = await robustConnection.sendTransaction(transaction, {
+            publicKey,
+            sendTransaction,
+          });
+          console.log(
+            `[TokenCTA] Transaction sent via wallet adapter with signature: ${signature}`
+          );
+        }
+
         toast.loading("Processing payment transaction...", {
           id: purchaseToast,
         });
-      } catch (error: unknown) {
+      } catch (error) {
         console.error("[TokenCTA] Error sending transaction:", error);
 
         toast.dismiss(purchaseToast);
@@ -588,6 +634,7 @@ export default function TokenCTA({
         const confirmData = await confirmResponse.json();
 
         // Check if we received a token transaction to sign
+        // Check if we received a token transaction to sign
         if (
           confirmData.tokenTransaction &&
           confirmData.tokenTransaction.serializedTransaction
@@ -604,31 +651,53 @@ export default function TokenCTA({
           const tokenTransaction = Transaction.from(tokenTxBuffer);
 
           // Update the blockhash
-          const latestBlockhash = await robustConnection.getLatestBlockhash(
-            "confirmed"
-          );
-          tokenTransaction.recentBlockhash = latestBlockhash.blockhash;
+          const latestTokenBlockhash =
+            await robustConnection.getLatestBlockhash("confirmed");
+          tokenTransaction.recentBlockhash = latestTokenBlockhash.blockhash;
           tokenTransaction.feePayer = publicKey;
 
-          // Sign and send the token transaction
-          const tokenTxSignature = await robustConnection.sendTransaction(
-            tokenTransaction,
-            {
-              publicKey,
-              sendTransaction,
-            }
-          );
+          let tokenTxSignature;
 
-          console.log(
-            `[TokenCTA] Token transaction sent with signature: ${tokenTxSignature}`
-          );
+          // Check if the connected wallet is Phantom and use direct method for token transaction
+          if ("solana" in window && window.solana?.isPhantom) {
+            console.log(
+              "[TokenCTA] Detected Phantom wallet, using direct signAndSendTransaction for token transaction..."
+            );
+            const phantomProvider = window.solana;
+
+            // Use Phantom's signAndSendTransaction directly
+            const { signature: phantomTokenSignature } =
+              await phantomProvider.signAndSendTransaction(tokenTransaction, {
+                skipPreflight: false,
+                preflightCommitment: "confirmed",
+                maxRetries: 3,
+              });
+
+            tokenTxSignature = phantomTokenSignature;
+            console.log(
+              `[TokenCTA] Token transaction sent via Phantom direct method with signature: ${tokenTxSignature}`
+            );
+          } else {
+            // Fallback to wallet adapter's sendTransaction
+            tokenTxSignature = await robustConnection.sendTransaction(
+              tokenTransaction,
+              {
+                publicKey,
+                sendTransaction,
+              }
+            );
+
+            console.log(
+              `[TokenCTA] Token transaction sent via wallet adapter with signature: ${tokenTxSignature}`
+            );
+          }
 
           // Wait for token transaction confirmation
           await robustConnection.confirmTransaction(
             {
               signature: tokenTxSignature,
               blockhash: tokenTransaction.recentBlockhash!,
-              lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
+              lastValidBlockHeight: latestTokenBlockhash.lastValidBlockHeight,
             },
             "confirmed"
           );
@@ -896,7 +965,7 @@ export default function TokenCTA({
         <div className="space-y-4 md:space-y-6">
           <div className="flex items-center justify-center mb-2 md:mb-4">
             <div className="w-12 md:w-16 h-12 md:h-16 rounded-full bg-[rgba(0,255,128,0.2)] flex items-center justify-center">
-              <Check className="h-6 md:h-8 w-6 md:w-8 text-green-400" />
+              <Check className="h-6 md:h-8 w-6 md:h-8 text-green-400" />
             </div>
           </div>
 

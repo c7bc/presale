@@ -218,6 +218,8 @@ export default function Home() {
       setInitialChecksDone(true);
     } catch (error) {
       console.error("Error during initial checks:", error);
+      // Mesmo em caso de erro, marcamos como concluído para evitar loop infinito
+      setInitialChecksDone(true);
     } finally {
       setIsLoadingWhitelist(false);
       setIsLoadingUserStats(false);
@@ -235,11 +237,37 @@ export default function Home() {
 
   // Trigger para verificações iniciais quando o usuário é autenticado
   useEffect(() => {
-    if (isAuthenticated && token && !isAuthenticating && !initialChecksDone) {
+    // Verificação principal: quando o usuário está autenticado mas ainda não realizamos as verificações
+    if (isAuthenticated && token && !initialChecksDone) {
       console.log("Authentication completed, running initial checks");
       performInitialChecks();
     }
-  }, [isAuthenticated, token, isAuthenticating, initialChecksDone, performInitialChecks]);
+
+    // Verificação de segurança: se o usuário está autenticado mas não conseguimos fazer as verificações
+    // após um tempo, marcamos como concluído para evitar loop de loading
+    if (isAuthenticated && !initialChecksDone) {
+      const timer = setTimeout(() => {
+        console.log("Forcing initialChecksDone after timeout");
+        setInitialChecksDone(true);
+      }, 3000); // Reduzido para 3 segundos para melhor experiência do usuário
+      
+      return () => clearTimeout(timer);
+    }
+  }, [isAuthenticated, token, initialChecksDone, performInitialChecks]);
+
+  // Verificação adicional para resolver problemas de estado iniciais
+  useEffect(() => {
+    // Se o usuário estiver autenticado e não estiver mais carregando, garantimos que as verificações sejam marcadas como concluídas
+    // após um breve período para dar tempo aos processos normais de verificação
+    if (isAuthenticated && !isAuthenticating && !isLoadingWhitelist && !isLoadingUserStats && !initialChecksDone) {
+      const finalSafetyTimer = setTimeout(() => {
+        console.log("Final safety timer: forcing initialChecksDone");
+        setInitialChecksDone(true);
+      }, 2000);
+      
+      return () => clearTimeout(finalSafetyTimer);
+    }
+  }, [isAuthenticated, isAuthenticating, isLoadingWhitelist, isLoadingUserStats, initialChecksDone]);
 
   // Fetch user tokens from localStorage on mount
   useEffect(() => {
