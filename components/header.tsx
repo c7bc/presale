@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useWallet } from "@solana/wallet-adapter-react";
 import dynamic from 'next/dynamic';
 import { useAuth } from '../hooks/useAuth';
+import { useRouter, usePathname } from 'next/navigation';
 
 // Dynamically import the wallet button with SSR disabled
 const ClientOnlyWalletButton = dynamic(
@@ -12,23 +13,50 @@ const ClientOnlyWalletButton = dynamic(
   { ssr: false }
 );
 
-// Reusable NavLink Component
+// Reusable NavLink Component with enhanced scroll handling
 const NavLink = ({ href = '#', active = false, children }: {
   href: string; 
   active?: boolean; 
   children: React.ReactNode;
-}) => (
-  <div className="relative">
-    <Link href={href}>
-      <span className={`text-base font-normal transition-colors ${active ? 'text-white' : 'text-white/50 hover:text-white/80'}`}>
-        {children}
-      </span>
-    </Link>
-    {active && (
-      <div className="w-11 h-0.5 absolute left-0.5 top-[37px] bg-gradient-to-r from-[#00C3FD] to-[#0194FE] rounded-full shadow-[0px_16px_30px_#003861]"></div>
-    )}
-  </div>
-);
+}) => {
+  const router = useRouter();
+  const pathname = usePathname();
+  
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    // Only handle hash navigations
+    if (href.startsWith('#')) {
+      e.preventDefault();
+      
+      // If we're already on home page
+      if (pathname === '/') {
+        const targetId = href.replace('#', '');
+        const targetElement = document.getElementById(targetId);
+        
+        if (targetElement) {
+          targetElement.scrollIntoView({ 
+            behavior: 'smooth'
+          });
+        }
+      } else {
+        // If we're on another page, navigate to home page with the hash
+        router.push(`/${href}`);
+      }
+    }
+  };
+  
+  return (
+    <div className="relative">
+      <Link href={href} onClick={handleClick}>
+        <span className={`text-base font-normal transition-colors ${active ? 'text-white' : 'text-white/50 hover:text-white/80'}`}>
+          {children}
+        </span>
+      </Link>
+      {active && (
+        <div className="w-11 h-0.5 absolute left-0.5 top-[37px] bg-gradient-to-r from-[#00C3FD] to-[#0194FE] rounded-full shadow-[0px_16px_30px_#003861]"></div>
+      )}
+    </div>
+  );
+};
 
 // Custom wallet button that uses our styling
 const CustomWalletButton = () => {
@@ -123,6 +151,7 @@ const CustomWalletButton = () => {
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [logoLoaded, setLogoLoaded] = useState(false);
+  const pathname = usePathname();
   
   return (
     <nav className="py-4 md:py-6 relative z-50">
@@ -171,10 +200,10 @@ export default function Header() {
         
         {/* Desktop Navigation */}
         <div className="hidden lg:flex gap-8 xl:gap-12 items-center">
-          <NavLink active={true} href="/">Presale</NavLink>
-          <NavLink href="#token-cta">Buy $SHARK</NavLink>
-          <NavLink href="#tokenomics">Tokenomics</NavLink>
-          <NavLink href="/whitepaper">Whitepaper</NavLink>
+          <NavLink active={pathname === '/'} href="/">Presale</NavLink>
+          <NavLink href="#token-cta-section">Buy $SHARK</NavLink>
+          <NavLink href="#tokenomics-section">Tokenomics</NavLink>
+          <NavLink active={pathname === '/whitepaper'} href="/whitepaper">Whitepaper</NavLink>
           <NavLink href="https://lshark.net">Gamefi</NavLink>
         </div>
         
@@ -188,10 +217,10 @@ export default function Header() {
       {mobileMenuOpen && (
         <div className="lg:hidden absolute top-full left-0 right-0 bg-[#001428]/95 backdrop-blur-md z-50 py-5 px-4 mt-2 rounded-lg border border-[#0194FE]/30 shadow-lg">
           <div className="flex flex-col space-y-5">
-            <NavLink active={true} href="/">Presale</NavLink>
-            <NavLink href="#token-cta">Buy $SHARK</NavLink>
-            <NavLink href="#tokenomics">Tokenomics</NavLink>
-            <NavLink href="/whitepaper">Whitepaper</NavLink>
+            <NavLink active={pathname === '/'} href="/">Presale</NavLink>
+            <NavLink href="#token-cta-section">Buy $SHARK</NavLink>
+            <NavLink href="#tokenomics-section">Tokenomics</NavLink>
+            <NavLink active={pathname === '/whitepaper'} href="/whitepaper">Whitepaper</NavLink>
             <NavLink href="https://lshark.net">Gamefi</NavLink>
             
             {/* Mobile Connect Wallet Button */}

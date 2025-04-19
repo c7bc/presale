@@ -112,8 +112,8 @@ export default function Footer() {
               <h3 className="text-white text-xl font-bold mb-6">Quick Links</h3>
               <nav className="flex flex-col space-y-4">
                 <NavLink href="/">Presale</NavLink>
-                <NavLink href="#token-cta">Buy $SHARK</NavLink>
-                <NavLink href="#tokenomics">Tokenomics</NavLink>
+                <NavLink href="#token-cta-section">Buy $SHARK</NavLink>
+                <NavLink href="#tokenomics-section">Tokenomics</NavLink>
                 <NavLink href="/whitepaper">Whitepaper</NavLink>
                 <NavLink href="https://lshark.net">Gamefi</NavLink>
               </nav>

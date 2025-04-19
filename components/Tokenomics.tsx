@@ -96,7 +96,7 @@ export default function Tokenomics() {
   ];
 
   return (
-    <section className="relative w-full py-10 md:py-20">
+    <section id="tokenomics-section" className="relative w-full py-10 md:py-20">
       {/* Background glow effects using classes instead of inline styles */}
       <div className="fixed left-[-400px] top-1/2 transform -translate-y-1/2 z-[-1] opacity-15 w-[700px] h-[700px] bg-left-glow rounded-full blur-[150px]" />
       <div className="fixed right-[-500px] top-[30%] transform -translate-y-1/2 z-[-1] opacity-20 w-[1000px] h-[700px] bg-right-glow rounded-full blur-[100px]" />
