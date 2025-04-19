@@ -262,6 +262,7 @@ export default function Home() {
     <WalletProvider>
       
       <div className="min-h-screen w-full max-w-7xl mx-auto px-3 sm:px-4 relative">
+      <div className="absolute w-[593px] h-[652px] left-[-700px] top-[-400px] blur-[100px] rotate-[6.58deg] bg-gradient-to-br from-[#0194FE] to-transparent opacity-40"></div>
         {/* First blur effect and other background elements */}
         <div
           className="fixed w-screen h-screen left-1/2 top-0 -translate-x-1/2 overflow-hidden opacity-90 pointer-events-none"

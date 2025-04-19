@@ -13,20 +13,6 @@ const poppins = Poppins({
   display: 'swap',
 });
 
-// const spaceGrotesk = Space_Grotesk({
-//   variable: "--font-space-grotesk",
-//   subsets: ["latin"],
-//   display: 'swap',
-//   weight: [ '300', '400', '500', '600', '700' ],
-// });
-
-// const jetbrainsMono = JetBrains_Mono({
-//   variable: "--font-jetbrains-mono",
-//   subsets: ["latin"],
-//   display: 'swap',
-//   weight: [ '100', '200', '300', '400', '500', '600', '700', '800' ],
-// });
-
 export const metadata: Metadata = {
   title: "LoanShark",
   description: "LoanShark presale.",
