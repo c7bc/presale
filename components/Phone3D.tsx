@@ -64,8 +64,12 @@ export default function Phone3D({
   const { token, safeDisconnect } = useAuth();
   const [walletConnected, setWalletConnected] = useState(false);
   
-  // Whitelist status
-  const isWhitelisted = isAuthenticated && whitelistStatus?.verified === true;
+  // Local whitelist status state - NEW!
+  const [localWhitelistStatus, setLocalWhitelistStatus] = useState<WhitelistStatus | null>(whitelistStatus);
+  const [isVerifyingLocally, setIsVerifyingLocally] = useState(false);
+  
+  // Whitelist status - prioritize local state over prop
+  const isWhitelisted = isAuthenticated && (localWhitelistStatus?.verified || whitelistStatus?.verified);
   
   // Connection state
   const [isWalletActionInProgress, setIsWalletActionInProgress] = useState(false);
@@ -98,6 +102,112 @@ export default function Phone3D({
   
   // State for whitelist verification
   const [isCheckingVerification, setIsCheckingVerification] = useState(false);
+  
+  // Direct whitelist verification - NEW FUNCTION!
+  const verifyWhitelistDirectly = useCallback(async () => {
+    if (!token || !isAuthenticated) {
+      console.log("[Phone3D] No token or not authenticated, can't verify whitelist");
+      return null;
+    }
+    
+    setIsVerifyingLocally(true);
+    console.log("[Phone3D] Directly verifying whitelist status");
+    
+    try {
+      const response = await fetch('/api/presale/whitelist-verification', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Whitelist verification failed: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      console.log("[Phone3D] Direct whitelist verification result:", data);
+      setLocalWhitelistStatus(data);
+      return data;
+    } catch (error) {
+      console.error("[Phone3D] Direct whitelist verification error:", error);
+      return null;
+    } finally {
+      setIsVerifyingLocally(false);
+    }
+  }, [token, isAuthenticated]);
+
+  // Fetch user status directly - NEW FUNCTION!
+  const fetchUserStatusDirectly = useCallback(async () => {
+    if (!token || !isAuthenticated) {
+      console.log("[Phone3D] No token or not authenticated, can't fetch user status");
+      return null;
+    }
+    
+    console.log("[Phone3D] Directly fetching user status");
+    
+    try {
+      const response = await fetch('/api/presale/user-status', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`User status fetch failed: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      console.log("[Phone3D] Direct user status result:", data);
+      
+      // Store tokens in localStorage for persistence
+      if (data.totalTokens !== undefined) {
+        try {
+          localStorage.setItem('userTokens', data.totalTokens.toString());
+        } catch (e) {
+          console.error("Failed to update localStorage with token count", e);
+        }
+      }
+      
+      return data;
+    } catch (error) {
+      console.error("[Phone3D] Direct user status fetch error:", error);
+      return null;
+    }
+  }, [token, isAuthenticated]);
+  
+  // Trigger direct API calls when wallet connects
+  useEffect(() => {
+    if (publicKey) {
+      setWalletConnected(true);
+      
+      // If authenticated but not checked yet, perform direct API calls
+      if (isAuthenticated && token && !localWhitelistStatus) {
+        console.log("[Phone3D] Wallet connected and authenticated, performing direct API calls");
+        
+        // Execute both checks in parallel
+        Promise.all([
+          verifyWhitelistDirectly(),
+          fetchUserStatusDirectly()
+        ]).then(([whitelistData, userData]) => {
+          console.log("[Phone3D] All direct API calls completed", { whitelistData, userData });
+        });
+      }
+    } else {
+      setWalletConnected(false);
+      setLocalWhitelistStatus(null); // Reset local whitelist status when wallet disconnects
+    }
+  }, [publicKey, isAuthenticated, token, verifyWhitelistDirectly, fetchUserStatusDirectly, localWhitelistStatus]);
+
+  // Update local whitelist status when prop changes
+  useEffect(() => {
+    if (whitelistStatus && (!localWhitelistStatus || whitelistStatus.verified !== localWhitelistStatus.verified)) {
+      setLocalWhitelistStatus(whitelistStatus);
+    }
+  }, [whitelistStatus, localWhitelistStatus]);
 
   // Dynamic border styles based on angle - added to styles
   const getBorderClasses = () => {

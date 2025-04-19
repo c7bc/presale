@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   Wallet,
   AlertCircle,
@@ -55,12 +55,94 @@ export default function TokenCTA({
   const [isPurchaseComplete, setIsPurchaseComplete] = useState(false);
   const [transactionId, setTransactionId] = useState("");
 
-  // Status da whitelist
-  const isWhitelisted = isAuthenticated && whitelistStatus?.verified === true;
+  // NEW: Local state for whitelist status to avoid waiting for parent props
+  const [localWhitelistStatus, setLocalWhitelistStatus] = useState<WhitelistStatus | null>(whitelistStatus);
+  const [isVerifyingLocally, setIsVerifyingLocally] = useState(false);
+  const [userTokensLocal, setUserTokensLocal] = useState<number>(0);
+  
+  // Status da whitelist - prioriza estado local, depois props
+  const isWhitelisted = isAuthenticated && (localWhitelistStatus?.verified === true || whitelistStatus?.verified === true);
   const [isVerifying, setIsVerifying] = useState(false);
 
   // Mecanismo de backup para evitar loading infinito
   const [internalChecksDone, setInternalChecksDone] = useState(false);
+  
+  // NEW: Direct API call functions for whitelist and user status
+  const verifyWhitelistDirectly = useCallback(async () => {
+    if (!token || !isAuthenticated) {
+      console.log("[TokenCTA] No token or not authenticated, can't verify whitelist");
+      return null;
+    }
+    
+    setIsVerifyingLocally(true);
+    console.log("[TokenCTA] Directly verifying whitelist status");
+    
+    try {
+      const response = await fetch('/api/presale/whitelist-verification', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Whitelist verification failed: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      console.log("[TokenCTA] Direct whitelist verification result:", data);
+      setLocalWhitelistStatus(data);
+      return data;
+    } catch (error) {
+      console.error("[TokenCTA] Direct whitelist verification error:", error);
+      return null;
+    } finally {
+      setIsVerifyingLocally(false);
+    }
+  }, [token, isAuthenticated]);
+
+  // NEW: Fetch user status directly
+  const fetchUserStatusDirectly = useCallback(async () => {
+    if (!token || !isAuthenticated) {
+      console.log("[TokenCTA] No token or not authenticated, can't fetch user status");
+      return null;
+    }
+    
+    console.log("[TokenCTA] Directly fetching user status");
+    
+    try {
+      const response = await fetch('/api/presale/user-status', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`User status fetch failed: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      console.log("[TokenCTA] Direct user status result:", data);
+      
+      // Store tokens in localStorage and component state
+      if (data.totalTokens !== undefined) {
+        setUserTokensLocal(data.totalTokens);
+        try {
+          localStorage.setItem('userTokens', data.totalTokens.toString());
+        } catch (e) {
+          console.error("Failed to update localStorage with token count", e);
+        }
+      }
+      
+      return data;
+    } catch (error) {
+      console.error("[TokenCTA] Direct user status fetch error:", error);
+      return null;
+    }
+  }, [token, isAuthenticated]);
   
   // Verifica se o estado de autenticação está estável e força concluir as verificações após um tempo
   useEffect(() => {
@@ -72,6 +154,38 @@ export default function TokenCTA({
       return () => clearTimeout(timer);
     }
   }, [isAuthenticated, internalChecksDone]);
+
+  // NEW: Trigger direct API calls when wallet connects
+  useEffect(() => {
+    if (publicKey) {
+      setConnected(true);
+      
+      // If authenticated but not checked yet, perform direct API calls
+      if (isAuthenticated && token && !localWhitelistStatus) {
+        console.log("[TokenCTA] Wallet connected and authenticated, performing direct API calls");
+        
+        // Execute both checks in parallel
+        Promise.all([
+          verifyWhitelistDirectly(),
+          fetchUserStatusDirectly()
+        ]).then(([whitelistData, userData]) => {
+          console.log("[TokenCTA] All direct API calls completed", { whitelistData, userData });
+          // Force set internal checks done to exit loading state
+          setInternalChecksDone(true);
+        });
+      }
+    } else {
+      setConnected(false);
+      setLocalWhitelistStatus(null); // Reset local whitelist status when wallet disconnects
+    }
+  }, [publicKey, isAuthenticated, token, verifyWhitelistDirectly, fetchUserStatusDirectly, localWhitelistStatus]);
+
+  // Update local whitelist status when prop changes
+  useEffect(() => {
+    if (whitelistStatus && (!localWhitelistStatus || whitelistStatus.verified !== localWhitelistStatus.verified)) {
+      setLocalWhitelistStatus(whitelistStatus);
+    }
+  }, [whitelistStatus, localWhitelistStatus]);
 
   // Pricing data - use data from presaleData prop
   const [tokenPrices, setTokenPrices] = useState({
@@ -854,7 +968,7 @@ export default function TokenCTA({
       return (
         <div className="flex flex-col justify-center items-center h-[400px] md:h-[500px]">
           <div className="w-16 md:w-20 h-16 md:h-20 mb-4 md:mb-6 bg-[rgba(0,77,244,0.2)] rounded-full flex items-center justify-center">
-            <Wallet className="w-8 md:w-10 h-8 md:h-10 text-[#26DDFF]" />
+            <Wallet className="w-8 md:w-10 h-8 md:w-10 text-[#26DDFF]" />
           </div>
           <p className="mb-6 text-white/80 text-center text-sm sm:text-base">
             Connect your wallet to purchase $SHARK tokens
