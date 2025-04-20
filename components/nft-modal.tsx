@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
+import { createPortal } from "react-dom";
 import {
   X,
   Zap,
@@ -75,7 +76,7 @@ const NFTModal = ({ nft, isOpen, onClose }: NFTModalProps) => {
     };
   }, [isOpen]);
 
-  if (!isOpen || !nft) return null;
+  if (!isOpen || !nft || !mounted) return null;
 
   const formatDate = (date?: string) => {
     if (!date) return "N/A";
@@ -125,8 +126,8 @@ const NFTModal = ({ nft, isOpen, onClose }: NFTModalProps) => {
     navigator.clipboard.writeText(text);
   };
 
-  return (
-    <div className="fixed inset-0 bg-[rgba(0,13,28,0.95)] backdrop-blur-md z-[100] flex items-center justify-center p-4 overflow-hidden">
+  const modalContent = (
+    <div className="fixed inset-0 bg-[rgba(0,13,28,0.95)] backdrop-blur-md z-[9999] flex items-center justify-center p-4 overflow-hidden">
       <div className="bg-gradient-to-br from-[rgba(40,100,151,0.27)] to-[rgba(16,38,68,0.6)] backdrop-blur-xl rounded-[30px] max-w-5xl w-full max-h-[90vh] border border-white/10 shadow-2xl shadow-[#0194FE]/20 relative overflow-hidden">
         {/* Background effects */}
         <div className="absolute inset-0 overflow-hidden">
@@ -420,6 +421,9 @@ const NFTModal = ({ nft, isOpen, onClose }: NFTModalProps) => {
       `}</style>
     </div>
   );
+
+  // Use createPortal to render the modal at the document body level
+  return createPortal(modalContent, document.body);
 };
 
 export default NFTModal;
