@@ -30,7 +30,7 @@ export default function Roadmap() {
       completed: true,
     },
     {
-      quarter: "2025 Q1",
+      quarter: "Q1",
       title: "Pre-Launch Phase",
       items: [
         "Website launch",
@@ -41,7 +41,7 @@ export default function Roadmap() {
       completed: true,
     },
     {
-      quarter: "2025 Q2",
+      quarter: "Q2",
       title: "Token Presale",
       items: [
         "Presale launch",
@@ -53,7 +53,7 @@ export default function Roadmap() {
       active: true,
     },
     {
-      quarter: "2025 Q3",
+      quarter: "Q3",
       title: "Platform Launch",
       items: [
         "Token generation event",

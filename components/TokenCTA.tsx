@@ -1120,13 +1120,13 @@ export default function TokenCTA({
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-white/60">Estimated Value at Launch:</span>
+              <span className="text-white/60">Estimated Price:</span>
               <span className="text-[#26DDFF]">
                 ${potentialValue.toFixed(2)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-white/60">Expected Price At Launch:</span>
+              <span className="text-white/60">Expected Projection:</span>
               <span className="text-[#26DDFF]">
                 +{potentialROI.toFixed(0)}%
               </span>
@@ -1391,7 +1391,7 @@ export default function TokenCTA({
                         </div>
                         <div className="bg-[rgba(30,90,140,0.27)] backdrop-blur-[15px] rounded-xl p-2 md:p-3 text-center">
                           <p className="text-xs text-white/60 mb-0.5 md:mb-1">
-                            Expected Price At Launch
+                            Expected Projection
                           </p>
                           <p className="text-sm md:text-lg font-bold text-[#26DDFF]">
                             {phase.potentialROI}

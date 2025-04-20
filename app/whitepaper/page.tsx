@@ -634,7 +634,7 @@ export default function Whitepaper() {
                     </tr>
                     <tr className="border-b border-white/5">
                       <td className="px-4 py-4 text-sm font-medium text-[#26DDFF]">
-                        2025 Q1
+                        Q1
                       </td>
                       <td className="px-4 py-4 text-sm text-white font-medium">
                         Pre-Launch Phase
@@ -650,7 +650,7 @@ export default function Whitepaper() {
                     </tr>
                     <tr className="border-b border-white/5 bg-[rgba(16,38,68,0.3)] backdrop-blur-sm">
                       <td className="px-4 py-4 text-sm font-medium text-[#00C3FD]">
-                        2025 Q2
+                        Q2
                       </td>
                       <td className="px-4 py-4 text-sm text-white font-medium">
                         Token Presale
@@ -666,7 +666,7 @@ export default function Whitepaper() {
                     </tr>
                     <tr className="border-b border-white/5">
                       <td className="px-4 py-4 text-sm font-medium text-white">
-                        2025 Q3
+                        Q3
                       </td>
                       <td className="px-4 py-4 text-sm text-white font-medium">
                         Platform Launch

@@ -1069,11 +1069,11 @@ if (confirmData.tokenTransaction && confirmData.tokenTransaction.serializedTrans
                     <span className="text-white whitespace-nowrap">${currencyPrices[selectedCurrency]?.toFixed(2) || "N/A"}</span>
                   </div>
                   <div className="flex justify-between text-white/70 mt-1">
-                    <span className="whitespace-nowrap">Est. value at launch:</span>
+                    <span className="whitespace-nowrap">Est. price:</span>
                     <span className="text-white whitespace-nowrap">${potentialValue.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-white/70 mt-1">
-                    <span className="whitespace-nowrap">Exp. value at launch:</span>
+                    <span className="whitespace-nowrap">Exp. projection:</span>
                     <span className="text-green-400 whitespace-nowrap">+{potentialROI}%</span>
                   </div>
                 </div>
