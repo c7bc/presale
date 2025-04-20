@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  compiler: {
+    removeConsole: true
+},
   // Permitir erros de output
   output: 'standalone',
   // Forçar build mesmo com warnings

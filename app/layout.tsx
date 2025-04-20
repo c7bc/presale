@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "LoanShark Presale | Limited Time Opportunity",
     description: "Don't miss the exclusive LoanShark token presale. Be among the first investors in the next generation of DeFi lending platforms.",
-    url: 'https://loanshark.finance',
+    url: 'https://presale.lshark.net',
     siteName: 'LoanShark Finance',
     locale: 'en_US',
     type: 'website',

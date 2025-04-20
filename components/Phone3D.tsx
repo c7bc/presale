@@ -224,7 +224,7 @@ export default function Phone3D({
 
   // Function to open Discord link
   const openDiscordVerification = () => {
-    window.open('https://discord.gg/ZTJ4pxDBs3', '_blank');
+    window.open('https://discord.gg/lshark', '_blank');
   };
 
   // Sets token price and other presale data from presaleData prop
@@ -916,7 +916,7 @@ if (confirmData.tokenTransaction && confirmData.tokenTransaction.serializedTrans
               {/* Discord Link */}
               <div className="w-full text-center">
                 <span className="text-white/60 text-[9px] whitespace-nowrap">
-                  discord.gg/ZTJ4pxDBs3
+                  discord.gg/lshark
                 </span>
               </div>
             </div>
@@ -1073,7 +1073,7 @@ if (confirmData.tokenTransaction && confirmData.tokenTransaction.serializedTrans
                     <span className="text-white whitespace-nowrap">${potentialValue.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-white/70 mt-1">
-                    <span className="whitespace-nowrap">Potential ROI:</span>
+                    <span className="whitespace-nowrap">Exp. value at launch:</span>
                     <span className="text-green-400 whitespace-nowrap">+{potentialROI}%</span>
                   </div>
                 </div>

@@ -141,7 +141,7 @@ export default function Footer() {
               {/* Social Media */}
               <div className="flex space-x-5">
                 <SocialIcon
-                  href="https://discord.gg/ZTJ4pxDBs3"
+                  href="https://discord.gg/lshark"
                   label="Discord"
                   icon={
                     <svg

@@ -249,12 +249,12 @@ export default function Whitepaper() {
                       <td className="px-4 py-4 text-sm font-medium text-white">
                         Exchange Listings
                       </td>
-                      <td className="px-4 py-4 text-sm text-white">50%</td>
+                      <td className="px-4 py-4 text-sm text-white">40%</td>
                       <td className="px-4 py-4 text-sm text-white">
-                        500,000,000
+                        400,000,000
                       </td>
                       <td className="px-4 py-4 text-sm text-white/80">
-                        DEX (30%), CEX (20%) for future listings
+                        DEX (25%), CEX (15%) for future listings
                       </td>
                     </tr>
                     <tr className="border-b border-white/5">
@@ -281,7 +281,7 @@ export default function Whitepaper() {
                         10% at TGE, 90% over 6-12 months
                       </td>
                     </tr>
-                    <tr>
+                    <tr className="border-b border-white/5">
                       <td className="px-4 py-4 text-sm font-medium text-white">
                         Development
                       </td>
@@ -291,6 +291,18 @@ export default function Whitepaper() {
                       </td>
                       <td className="px-4 py-4 text-sm text-white/80">
                         3-month cliff + 12-month linear vesting
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="px-4 py-4 text-sm font-medium text-white">
+                        Burn
+                      </td>
+                      <td className="px-4 py-4 text-sm text-white">10%</td>
+                      <td className="px-4 py-4 text-sm text-white">
+                        100,000,000
+                      </td>
+                      <td className="px-4 py-4 text-sm text-white/80">
+                        Gradual burning mechanism
                       </td>
                     </tr>
                   </tbody>
@@ -570,41 +582,135 @@ export default function Whitepaper() {
               <SectionTitle icon={<CalendarIcon className="w-5 h-5 text-white" />} title="Roadmap" />
 
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[500px]">
+                <table className="w-full min-w-[700px]">
                   <thead>
                     <tr className="border-b border-white/10">
                       <th className="px-4 py-3 text-left text-sm font-medium text-white/80">
-                        Stage
+                        Quarter
                       </th>
                       <th className="px-4 py-3 text-left text-sm font-medium text-white/80">
-                        Timeline
+                        Title
+                      </th>
+                      <th className="px-4 py-3 text-left text-sm font-medium text-white/80">
+                        Milestones
+                      </th>
+                      <th className="px-4 py-3 text-left text-sm font-medium text-white/80">
+                        Status
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr className="border-b border-white/5">
-                      <td className="px-4 py-4 text-sm font-medium text-white">
-                        Presale
+                      <td className="px-4 py-4 text-sm font-medium text-[#26DDFF]">
+                        2024 Q2
                       </td>
-                      <td className="px-4 py-4 text-sm text-white">Q2</td>
+                      <td className="px-4 py-4 text-sm text-white font-medium">
+                        Project Inception
+                      </td>
+                      <td className="px-4 py-4 text-sm text-white/80">
+                        Team formation, Initial concept development, Market research and analysis, Whitepaper draft
+                      </td>
+                      <td className="px-4 py-4 text-sm">
+                        <span className="text-xs font-normal px-3 py-1 rounded-full bg-[#26DDFF]/20 text-[#26DDFF]">
+                          Completed
+                        </span>
+                      </td>
                     </tr>
                     <tr className="border-b border-white/5 bg-[rgba(16,38,68,0.3)] backdrop-blur-sm">
-                      <td className="px-4 py-4 text-sm font-medium text-white">
-                      Dex Listing
+                      <td className="px-4 py-4 text-sm font-medium text-[#26DDFF]">
+                        2024 Q3
                       </td>
-                      <td className="px-4 py-4 text-sm text-white">Q3</td>
+                      <td className="px-4 py-4 text-sm text-white font-medium">
+                        Foundation Building
+                      </td>
+                      <td className="px-4 py-4 text-sm text-white/80">
+                        Tokenomics finalization, Smart contract development, Security audit preparation, Community building initiation
+                      </td>
+                      <td className="px-4 py-4 text-sm">
+                        <span className="text-xs font-normal px-3 py-1 rounded-full bg-[#26DDFF]/20 text-[#26DDFF]">
+                          Completed
+                        </span>
+                      </td>
+                    </tr>
+                    <tr className="border-b border-white/5">
+                      <td className="px-4 py-4 text-sm font-medium text-[#26DDFF]">
+                        2025 Q1
+                      </td>
+                      <td className="px-4 py-4 text-sm text-white font-medium">
+                        Pre-Launch Phase
+                      </td>
+                      <td className="px-4 py-4 text-sm text-white/80">
+                        Website launch, Whitepaper publication, Community expansion, Strategic partnerships
+                      </td>
+                      <td className="px-4 py-4 text-sm">
+                        <span className="text-xs font-normal px-3 py-1 rounded-full bg-[#26DDFF]/20 text-[#26DDFF]">
+                          Completed
+                        </span>
+                      </td>
+                    </tr>
+                    <tr className="border-b border-white/5 bg-[rgba(16,38,68,0.3)] backdrop-blur-sm">
+                      <td className="px-4 py-4 text-sm font-medium text-[#00C3FD]">
+                        2025 Q2
+                      </td>
+                      <td className="px-4 py-4 text-sm text-white font-medium">
+                        Token Presale
+                      </td>
+                      <td className="px-4 py-4 text-sm text-white/80">
+                        Presale launch, Marketing campaign, Exchange listing preparations, Development of core platform features
+                      </td>
+                      <td className="px-4 py-4 text-sm">
+                        <span className="text-xs font-normal px-3 py-1 rounded-full bg-[#004DF4]/30 text-[#00C3FD] animate-pulse">
+                          In Progress
+                        </span>
+                      </td>
                     </tr>
                     <tr className="border-b border-white/5">
                       <td className="px-4 py-4 text-sm font-medium text-white">
-                        Full Game Launch
+                        2025 Q3
                       </td>
-                      <td className="px-4 py-4 text-sm text-white">Q4</td>
+                      <td className="px-4 py-4 text-sm text-white font-medium">
+                        Platform Launch
+                      </td>
+                      <td className="px-4 py-4 text-sm text-white/80">
+                        Token generation event, DEX listing, Platform beta release, Staking program launch
+                      </td>
+                      <td className="px-4 py-4 text-sm">
+                        <span className="text-xs font-normal px-3 py-1 rounded-full bg-white/10 text-white/60">
+                          Upcoming
+                        </span>
+                      </td>
                     </tr>
                     <tr className="border-b border-white/5 bg-[rgba(16,38,68,0.3)] backdrop-blur-sm">
                       <td className="px-4 py-4 text-sm font-medium text-white">
-                        CEX Listings & Growth
+                        2026 Q1
                       </td>
-                      <td className="px-4 py-4 text-sm text-white">Q4+</td>
+                      <td className="px-4 py-4 text-sm text-white font-medium">
+                        Ecosystem Expansion
+                      </td>
+                      <td className="px-4 py-4 text-sm text-white/80">
+                        Mobile app release, Major CEX listings, Cross-chain integration, Governance system implementation
+                      </td>
+                      <td className="px-4 py-4 text-sm">
+                        <span className="text-xs font-normal px-3 py-1 rounded-full bg-white/10 text-white/60">
+                          Upcoming
+                        </span>
+                      </td>
+                    </tr>
+                    <tr className="border-b border-white/5">
+                      <td className="px-4 py-4 text-sm font-medium text-white">
+                        2026 Q2
+                      </td>
+                      <td className="px-4 py-4 text-sm text-white font-medium">
+                        Global Expansion
+                      </td>
+                      <td className="px-4 py-4 text-sm text-white/80">
+                        International marketing campaigns, Additional language support, Enterprise partnerships, Advanced DeFi products
+                      </td>
+                      <td className="px-4 py-4 text-sm">
+                        <span className="text-xs font-normal px-3 py-1 rounded-full bg-white/10 text-white/60">
+                          Upcoming
+                        </span>
+                      </td>
                     </tr>
                   </tbody>
                 </table>

@@ -272,7 +272,7 @@ export default function TokenCTA({
     }
   }, [isAuthenticated, isWhitelisted]);
 
-  // Helper function to calculate potential ROI based on token price
+  // Helper function to calculate Expected Price At Launch based on token price
   function calculatePotentialROI(tokenPrice: number): string {
     const estimatedLaunchPrice = 0.5; // Estimated price at launch
     const roi = estimatedLaunchPrice / tokenPrice;
@@ -1126,7 +1126,7 @@ export default function TokenCTA({
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-white/60">Potential ROI:</span>
+              <span className="text-white/60">Expected Price At Launch:</span>
               <span className="text-[#26DDFF]">
                 +{potentialROI.toFixed(0)}%
               </span>
@@ -1264,7 +1264,7 @@ export default function TokenCTA({
               </div>
             </div>
             <div className="flex justify-between">
-              <span className="text-white/60">Potential ROI:</span>
+              <span className="text-white/60">Expected Price At Launch:</span>
               <span className="text-[#26DDFF]">
                 +{potentialROI.toFixed(0)}%
               </span>
@@ -1391,7 +1391,7 @@ export default function TokenCTA({
                         </div>
                         <div className="bg-[rgba(30,90,140,0.27)] backdrop-blur-[15px] rounded-xl p-2 md:p-3 text-center">
                           <p className="text-xs text-white/60 mb-0.5 md:mb-1">
-                            Potential ROI
+                            Expected Price At Launch
                           </p>
                           <p className="text-sm md:text-lg font-bold text-[#26DDFF]">
                             {phase.potentialROI}

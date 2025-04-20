@@ -39,56 +39,56 @@ export default function VestingInfo() {
                 <tbody>
                   <tr className="border-l-2 border-[#00C3FD] bg-[rgba(0,148,254,0.08)] backdrop-blur-sm">
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm font-medium text-white">Presale</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">15%</td>
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">20%</td>
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">Immediate</td>
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">100% at TGE</td>
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white/80 hidden md:table-cell">
-                      100% of tokens purchased in the presale will be available for in-game usage
+                      150M sold (100% unlocked at TGE), 50M reserved
                     </td>
                   </tr>
                   <tr className="border-b border-white/5">
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm font-medium text-white">Reserve</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">25%</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">24 months</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">0% at TGE</td>
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm font-medium text-white">Exchange Listings</td>
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">40%</td>
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">12 months</td>
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">15% at TGE</td>
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white/80 hidden md:table-cell">
-                      6-month cliff, then linear unlock over 18 months
+                      DEX (25%), CEX (15%) for future listings
                     </td>
                   </tr>
                   <tr className="border-b border-white/5 bg-[rgba(16,38,68,0.3)] backdrop-blur-sm">
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm font-medium text-white">Rewards</td>
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">15%</td>
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">24 months</td>
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">0% at TGE</td>
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white/80 hidden md:table-cell">
+                      Gradual in-game distribution (over 24+ months)
+                    </td>
+                  </tr>
+                  <tr className="border-b border-white/5">
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm font-medium text-white">Marketing</td>
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">10%</td>
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">12 months</td>
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">10% at TGE</td>
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white/80 hidden md:table-cell">
-                      Remaining tokens unlock linearly over 12 months
-                    </td>
-                  </tr>
-                  <tr className="border-b border-white/5">
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm font-medium text-white">Development</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">20%</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">18 months</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">5% at TGE</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white/80 hidden md:table-cell">
-                      3-month cliff, then linear unlock over 15 months
+                      10% at TGE, 90% over 6-12 months
                     </td>
                   </tr>
                   <tr className="border-b border-white/5 bg-[rgba(16,38,68,0.3)] backdrop-blur-sm">
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm font-medium text-white">Exchange Listings</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">20%</td>
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm font-medium text-white">Development</td>
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">5%</td>
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">12 months</td>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">15% at TGE</td>
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">5% at TGE</td>
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white/80 hidden md:table-cell">
-                      Remaining tokens unlock linearly over 12 months
+                      3-month cliff + 12-month linear vesting
                     </td>
                   </tr>
                   <tr>
-                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm font-medium text-white">Rewards</td>
+                    <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm font-medium text-white">Burn</td>
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">10%</td>
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">36 months</td>
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white">0% at TGE</td>
                     <td className="px-3 md:px-6 py-3 md:py-5 text-xs md:text-sm text-white/80 hidden md:table-cell">
-                      Rewards will be available through gameplay and staking activities
+                      Gradual burning mechanism over time
                     </td>
                   </tr>
                 </tbody>

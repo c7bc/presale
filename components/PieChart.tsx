@@ -395,11 +395,11 @@ function calculateSegments(
         offsetY: -10,     // Move up by 10px
         cardOffsetY: 15  // Move ONLY the card down by 15px
       },
-      "reserve": { 
+      "burn": { 
         labelMultiplier: 1.3, 
         circleOffset: 55,
-        offsetX: 12,     // Move right by 12px
-        cardOffsetY: 30  // Move ONLY the card down by 15px
+        offsetX: 10,     // Move right by 12px
+        cardOffsetY: -20  // Move ONLY the card down by 15px
       },
       "development": { 
         labelMultiplier: 1.45, 
@@ -410,17 +410,17 @@ function calculateSegments(
         labelMultiplier: 1.7, 
         circleOffset: 60,
         offsetX: -20,     // Move left by 20px
-        cardOffsetY: 10
+        cardOffsetY: -30
       },
       "marketing": { 
         labelMultiplier: 1.8, 
         circleOffset: 60,
-        offsetX: -30,     // Move left by 25px
-        cardOffsetY: 50
+        offsetX: 20,     // Move left by 25px
+        cardOffsetY: 20
       },
       "rewards": { 
         labelMultiplier: 1.5, 
-        circleOffset: 60,
+        circleOffset: 40,
         offsetY: 15      // Move down by 15px
       },
     };

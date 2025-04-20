@@ -27,12 +27,12 @@ export default function Tokenomics() {
 
   // Define tokenomics data for the pie chart
   const tokenomicsData = [
-    { id: "presale", label: "Presale", value: 150000000, color: "#00C3FD", description: "15% - Available during the presale phases" },
-    { id: "reserve", label: "Reserve", value: 250000000, color: "#0194FE", description: "25% - Strategic reserve" },
-    { id: "development", label: "Development", value: 200000000, color: "#26DDFF", description: "20% - Platform development and ecosystem growth" },
-    { id: "exchange", label: "Exchange Listings", value: 200000000, color: "#004DF4", description: "20% - Exchange listings and liquidity" },
+    { id: "presale", label: "Presale", value: 200000000, color: "#00C3FD", description: "20% - Available during the presale phases" },
+    { id: "exchange", label: "Exchange Listings", value: 400000000, color: "#004DF4", description: "40% - DEX (25%) and CEX (15%) listings" },
+    { id: "rewards", label: "Rewards", value: 150000000, color: "#8F00FF", description: "15% - Gradual in-game distribution (over 24+ months)" },
     { id: "marketing", label: "Marketing", value: 100000000, color: "#38B6FF", description: "10% - Marketing and partnerships" },
-    { id: "rewards", label: "Rewards", value: 100000000, color: "#8F00FF", description: "10% - Community rewards and airdrops" },
+    { id: "development", label: "Development", value: 50000000, color: "#26DDFF", description: "5% - Platform development and ecosystem growth" },
+    { id: "burn", label: "Burn", value: 100000000, color: "#FF4D00", description: "10% - Gradual burning mechanism" },
   ];
 
   // Utility cards data
