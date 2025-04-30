@@ -164,7 +164,7 @@ export default function Header() {
           ></div>
           
           <Image 
-            src="/img/logo.png" 
+            src="/img/logo123.png" 
             alt="Logo" 
             width={200}
             height={50}

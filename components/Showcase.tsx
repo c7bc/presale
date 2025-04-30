@@ -276,7 +276,7 @@ export default function Showcase() {
                       }}
                     >
                       <Image
-                        src="/shark.svg"
+                        src="/img/logo2.png"
                         alt="Shark Logo"
                         width={80}
                         height={80}
