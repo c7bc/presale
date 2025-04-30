@@ -186,7 +186,7 @@ export default function Footer() {
                 />
 
                 <SocialIcon
-                  href="support@lshark.net"
+                  href="mailto:support@lshark.net"
                   label="Email"
                   icon={
                     <svg

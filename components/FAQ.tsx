@@ -272,7 +272,7 @@ export default function FAQ() {
                   <span className="text-white/80 group-hover:text-white">Telegram</span>
                 </a>
 
-                <a href="support@lshark.net" className="group">
+                <a href="mailto:support@lshark.net" className="group">
                   <div className="w-12 h-12 rounded-full bg-gradient-to-r from-[#00C3FD] to-[#0194FE] flex items-center justify-center mx-auto mb-2 transition-transform transform group-hover:scale-110">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-white" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M12 12.713l-11.985-9.713h23.97l-11.985 9.713zm0 2.574l-12-9.725v15.438h24v-15.438l-12 9.725z" />

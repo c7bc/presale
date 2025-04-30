@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   Wallet,
   AlertCircle,
@@ -7,6 +7,7 @@ import {
   Loader2,
   RefreshCw,
   ExternalLink,
+  ArrowRightLeft, // Import icon for switching
 } from "lucide-react";
 import BorderedRectangleSVG from "./BorderedRectangleSVG";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -59,24 +60,24 @@ export default function TokenCTA({
   const [localWhitelistStatus, setLocalWhitelistStatus] = useState<WhitelistStatus | null>(whitelistStatus);
   const [isVerifyingLocally, setIsVerifyingLocally] = useState(false);
   const [userTokensLocal, setUserTokensLocal] = useState<number>(0);
-  
+
   // Status da whitelist - prioriza estado local, depois props
   const isWhitelisted = isAuthenticated && (localWhitelistStatus?.verified === true || whitelistStatus?.verified === true);
   const [isVerifying, setIsVerifying] = useState(false);
 
   // Mecanismo de backup para evitar loading infinito
   const [internalChecksDone, setInternalChecksDone] = useState(false);
-  
+
   // NEW: Direct API call functions for whitelist and user status
   const verifyWhitelistDirectly = useCallback(async () => {
     if (!token || !isAuthenticated) {
       console.log("[TokenCTA] No token or not authenticated, can't verify whitelist");
       return null;
     }
-    
+
     setIsVerifyingLocally(true);
     console.log("[TokenCTA] Directly verifying whitelist status");
-    
+
     try {
       const response = await fetch('/api/presale/whitelist-verification', {
         method: 'GET',
@@ -85,11 +86,11 @@ export default function TokenCTA({
           'Content-Type': 'application/json'
         }
       });
-      
+
       if (!response.ok) {
         throw new Error(`Whitelist verification failed: ${response.status}`);
       }
-      
+
       const data = await response.json();
       console.log("[TokenCTA] Direct whitelist verification result:", data);
       setLocalWhitelistStatus(data);
@@ -108,9 +109,9 @@ export default function TokenCTA({
       console.log("[TokenCTA] No token or not authenticated, can't fetch user status");
       return null;
     }
-    
+
     console.log("[TokenCTA] Directly fetching user status");
-    
+
     try {
       const response = await fetch('/api/presale/user-status', {
         method: 'GET',
@@ -119,14 +120,14 @@ export default function TokenCTA({
           'Content-Type': 'application/json'
         }
       });
-      
+
       if (!response.ok) {
         throw new Error(`User status fetch failed: ${response.status}`);
       }
-      
+
       const data = await response.json();
       console.log("[TokenCTA] Direct user status result:", data);
-      
+
       // Store tokens in localStorage and component state
       if (data.totalTokens !== undefined) {
         setUserTokensLocal(data.totalTokens);
@@ -136,14 +137,14 @@ export default function TokenCTA({
           console.error("Failed to update localStorage with token count", e);
         }
       }
-      
+
       return data;
     } catch (error) {
       console.error("[TokenCTA] Direct user status fetch error:", error);
       return null;
     }
   }, [token, isAuthenticated]);
-  
+
   // Verifica se o estado de autenticação está estável e força concluir as verificações após um tempo
   useEffect(() => {
     if (isAuthenticated && !internalChecksDone) {
@@ -159,11 +160,11 @@ export default function TokenCTA({
   useEffect(() => {
     if (publicKey) {
       setConnected(true);
-      
+
       // If authenticated but not checked yet, perform direct API calls
       if (isAuthenticated && token && !localWhitelistStatus) {
         console.log("[TokenCTA] Wallet connected and authenticated, performing direct API calls");
-        
+
         // Execute both checks in parallel
         Promise.all([
           verifyWhitelistDirectly(),
@@ -198,7 +199,9 @@ export default function TokenCTA({
   const currentPrice = presaleData?.currentPhase?.token_price || 0.01; // Current token price in USD
 
   // Token Purchase states
-  const [tokenAmount, setTokenAmount] = useState(10000);
+  const [tokenAmount, setTokenAmount] = useState(1000); // Changed default to 1000
+  const [currencyAmount, setCurrencyAmount] = useState(0); // State for currency input
+  const [inputMode, setInputMode] = useState<'token' | 'currency'>('token'); // State for input mode
 
   // State for presale phases - initialize with data from API if available
   const [phases, setPhases] = useState(() => {
@@ -416,25 +419,89 @@ export default function TokenCTA({
   const activePhase = phases.find((phase) => phase.status === "active");
   const activePhaseId = activePhase?.id || presaleData?.currentPhase?.id;
 
-  // Calculate payment amounts
-  const paymentAmount = (() => {
-    const totalCost = tokenAmount * currentPrice; // Cost in USD
-
-    switch (paymentCurrency) {
-      case "SOL":
-        return totalCost / tokenPrices.SOL;
-      case "USDT":
-      case "USDC":
-        return totalCost; // 1:1 with USD
-      default:
-        return totalCost / tokenPrices.SOL;
+  // Calculate payment amounts based on input mode
+  const paymentAmount = useMemo(() => {
+    if (inputMode === 'token') {
+      const totalCost = tokenAmount * currentPrice; // Cost in USD
+      switch (paymentCurrency) {
+        case "SOL":
+          return totalCost / tokenPrices.SOL;
+        case "USDT":
+        case "USDC":
+          return totalCost; // 1:1 with USD
+        default:
+          return totalCost / tokenPrices.SOL;
+      }
+    } else { // inputMode === 'currency'
+      return currencyAmount; // The amount entered by the user
     }
-  })();
+  }, [inputMode, tokenAmount, currencyAmount, currentPrice, paymentCurrency, tokenPrices]);
 
-  // Potential value calculations
-  const potentialValue = tokenAmount * 0.5; // Estimated value at launch
+  // Calculate token amount based on currency input
+  const calculatedTokenAmount = useMemo(() => {
+    if (inputMode === 'currency') {
+      let costInUSD: number;
+      switch (paymentCurrency) {
+        case "SOL":
+          costInUSD = currencyAmount * tokenPrices.SOL;
+          break;
+        case "USDT":
+        case "USDC":
+          costInUSD = currencyAmount;
+          break;
+        default:
+          costInUSD = currencyAmount * tokenPrices.SOL;
+      }
+      return Math.floor(costInUSD / currentPrice); // Use floor to avoid fractional tokens
+    } else { // inputMode === 'token'
+      return tokenAmount; // The amount entered by the user
+    }
+  }, [inputMode, currencyAmount, tokenAmount, currentPrice, paymentCurrency, tokenPrices]);
+
+  // Update the other input when one changes
+  useEffect(() => {
+    if (inputMode === 'token') {
+      const totalCost = tokenAmount * currentPrice;
+      let newCurrencyAmount: number;
+      switch (paymentCurrency) {
+        case "SOL":
+          newCurrencyAmount = totalCost / tokenPrices.SOL;
+          break;
+        case "USDT":
+        case "USDC":
+          newCurrencyAmount = totalCost;
+          break;
+        default:
+          newCurrencyAmount = totalCost / tokenPrices.SOL;
+      }
+      // Format currency amount based on currency type
+      const formattedAmount = paymentCurrency === "SOL" ? parseFloat(newCurrencyAmount.toFixed(4)) : parseFloat(newCurrencyAmount.toFixed(2));
+      setCurrencyAmount(formattedAmount);
+    } else { // inputMode === 'currency'
+      let costInUSD: number;
+      switch (paymentCurrency) {
+        case "SOL":
+          costInUSD = currencyAmount * tokenPrices.SOL;
+          break;
+        case "USDT":
+        case "USDC":
+          costInUSD = currencyAmount;
+          break;
+        default:
+          costInUSD = currencyAmount * tokenPrices.SOL;
+      }
+      const newTokenAmount = Math.floor(costInUSD / currentPrice);
+      // Prevent setting tokenAmount below minimum if currencyAmount is too low
+      setTokenAmount(Math.max(1000, newTokenAmount));
+    }
+  }, [inputMode, tokenAmount, currencyAmount, currentPrice, paymentCurrency, tokenPrices.SOL]);
+
+
+  // Potential value calculations (using the effective token amount)
+  const effectiveTokenAmount = inputMode === 'token' ? tokenAmount : calculatedTokenAmount;
+  const potentialValue = effectiveTokenAmount * 0.5; // Estimated value at launch
   const potentialROI =
-    (potentialValue / (tokenAmount * currentPrice) - 1) * 100;
+    (potentialValue / (effectiveTokenAmount * currentPrice) - 1) * 100;
 
   const handleConnectWallet = async () => {
     if (connected && publicKey) {
@@ -491,9 +558,20 @@ export default function TokenCTA({
       return;
     }
 
-    if (tokenAmount <= 0) {
-      toast.error("Please enter a valid token amount");
+    // Use the effective token amount for validation and purchase
+    const finalTokenAmount = inputMode === 'token' ? tokenAmount : calculatedTokenAmount;
+
+    if (finalTokenAmount <= 0) {
+      toast.error("Please enter a valid amount");
       return;
+    }
+    if (finalTokenAmount < 1000) {
+        toast.error("Minimum purchase is 1,000 $SHARK");
+        return;
+    }
+    if (finalTokenAmount > 1000000) {
+        toast.error("Maximum purchase is 1,000,000 $SHARK");
+        return;
     }
 
     if (!isWhitelisted) {
@@ -507,7 +585,7 @@ export default function TokenCTA({
     try {
       // Step 1: Request transaction from backend
       console.log(
-        `[TokenCTA] Requesting transaction from backend for ${tokenAmount} tokens with ${paymentCurrency}`
+        `[TokenCTA] Requesting transaction from backend for ${finalTokenAmount} tokens with ${paymentCurrency} (Payment Amount: ${paymentAmount})`
       );
 
       const purchaseResponse = await fetch("/api/presale/purchase", {
@@ -519,9 +597,9 @@ export default function TokenCTA({
         body: JSON.stringify({
           phaseId: activePhaseId,
           paymentCurrency: paymentCurrency,
-          paymentAmount: paymentAmount,
+          paymentAmount: paymentAmount, // Send the calculated or entered payment amount
           paymentTxId: "pending",
-          amount: tokenAmount,
+          amount: finalTokenAmount, // Send the final token amount
         }),
       });
 
@@ -694,9 +772,9 @@ export default function TokenCTA({
             transactionSignature: signature,
             phaseId: activePhaseId,
             token: authToken,
-            tokenAmount: tokenAmount, // Adicione o tokenAmount aqui
-            paymentAmount: paymentAmount, // Adicione o paymentAmount aqui
-            paymentCurrency: paymentCurrency, // Adicione a moeda também
+            tokenAmount: finalTokenAmount, // Use final token amount
+            paymentAmount: paymentAmount, // Use calculated/entered payment amount
+            paymentCurrency: paymentCurrency,
           }),
         });
 
@@ -747,7 +825,6 @@ export default function TokenCTA({
         // Resto do código permanece o mesmo...
         const confirmData = await confirmResponse.json();
 
-        // Check if we received a token transaction to sign
         // Check if we received a token transaction to sign
         if (
           confirmData.tokenTransaction &&
@@ -834,7 +911,7 @@ export default function TokenCTA({
           );
 
           if (activePhaseIndex !== -1) {
-            updatedPhases[activePhaseIndex].soldTokens += tokenAmount;
+            updatedPhases[activePhaseIndex].soldTokens += finalTokenAmount; // Use final token amount
 
             // Check if phase is completed
             if (
@@ -860,7 +937,7 @@ export default function TokenCTA({
           const currentTokens = Number(
             localStorage.getItem("userTokens") || "0"
           );
-          const newTotal = currentTokens + tokenAmount;
+          const newTotal = currentTokens + finalTokenAmount; // Use final token amount
           localStorage.setItem("userTokens", newTotal.toString());
         } catch (storageError) {
           console.error(
@@ -917,6 +994,9 @@ export default function TokenCTA({
     publicKey,
     token,
     tokenAmount,
+    currencyAmount, // Add currencyAmount dependency
+    inputMode, // Add inputMode dependency
+    calculatedTokenAmount, // Add calculatedTokenAmount dependency
     paymentCurrency,
     paymentAmount,
     activePhaseId,
@@ -931,16 +1011,39 @@ export default function TokenCTA({
     const value = parseInt(event.target.value);
     if (!isNaN(value) && value >= 1000 && value <= 1000000) {
       setTokenAmount(value);
+      setInputMode('token'); // Ensure mode is set to token
     }
   };
 
-  const handleInputChange = (
+  const handleTokenInputChange = (
     event: React.ChangeEvent<HTMLInputElement>
   ): void => {
     const value = parseInt(event.target.value);
     if (!isNaN(value) && value >= 0 && value <= 1000000) {
       setTokenAmount(value);
+      setInputMode('token'); // Ensure mode is set to token
+    } else if (event.target.value === '') {
+      setTokenAmount(0); // Allow clearing the input
+      setInputMode('token');
     }
+  };
+
+  const handleCurrencyInputChange = (
+    event: React.ChangeEvent<HTMLInputElement>
+  ): void => {
+    const value = parseFloat(event.target.value);
+    if (!isNaN(value) && value >= 0) {
+      setCurrencyAmount(value);
+      setInputMode('currency'); // Ensure mode is set to currency
+    } else if (event.target.value === '') {
+      setCurrencyAmount(0); // Allow clearing the input
+      setInputMode('currency');
+    }
+  };
+
+  // Function to toggle input mode
+  const toggleInputMode = () => {
+    setInputMode(prevMode => prevMode === 'token' ? 'currency' : 'token');
   };
 
   // Function to generate width classes based on percentage
@@ -1075,6 +1178,8 @@ export default function TokenCTA({
     }
 
     if (isWhitelisted && isPurchaseComplete) {
+      // Use effectiveTokenAmount for display after purchase
+      const purchasedTokenAmount = inputMode === 'token' ? tokenAmount : calculatedTokenAmount;
       return (
         <div className="space-y-4 md:space-y-6">
           <div className="flex items-center justify-center mb-2 md:mb-4">
@@ -1104,7 +1209,7 @@ export default function TokenCTA({
             <div className="flex justify-between">
               <span className="text-white/60">Tokens Purchased:</span>
               <span className="text-white">
-                {tokenAmount.toLocaleString()} $SHARK
+                {purchasedTokenAmount.toLocaleString()} $SHARK
               </span>
             </div>
             <div className="flex justify-between">
@@ -1156,44 +1261,91 @@ export default function TokenCTA({
     if (isWhitelisted) {
       return (
         <div className="space-y-4 md:space-y-6">
-          <div className="space-y-2">
-            <div className="flex justify-between">
-              <label
-                htmlFor="token-amount"
-                className="text-white/80 text-sm sm:text-base"
-              >
-                Number of Tokens
-              </label>
-              <span className="text-xs sm:text-sm text-white/60">
-                Max: 1,000,000
-              </span>
-            </div>
-            <input
-              type="range"
-              id="token-amount"
-              min="1000"
-              max="1000000"
-              step="1000"
-              value={tokenAmount}
-              onChange={handleSliderChange}
-              className="w-full h-2 bg-[rgba(0,77,244,0.3)] rounded-lg appearance-none cursor-pointer"
-              aria-label="Select number of tokens"
-            />
-            <div className="flex justify-between items-center mt-2">
-              <span className="text-white/60 text-xs sm:text-sm">1,000</span>
-              <input
-                type="number"
-                value={tokenAmount}
-                onChange={handleInputChange}
-                className="w-24 sm:w-28 px-2 sm:px-3 py-1.5 sm:py-2 bg-[rgba(30,90,140,0.27)] rounded-lg text-white border border-white/10 text-center"
-                aria-label="Enter token amount"
-              />
-              <span className="text-white/60 text-xs sm:text-sm">
-                1,000,000
-              </span>
-            </div>
+          {/* Input Mode Toggle */}
+          <div className="flex justify-center items-center gap-2">
+            <span className={`text-sm ${inputMode === 'token' ? 'text-white font-semibold' : 'text-white/60'}`}>
+              Enter $SHARK Amount
+            </span>
+            <button
+              onClick={toggleInputMode}
+              className="p-1 rounded-full bg-[rgba(30,90,140,0.5)] hover:bg-[rgba(30,90,140,0.8)] text-white/80"
+              aria-label="Switch input mode"
+            >
+              <ArrowRightLeft className="w-4 h-4" />
+            </button>
+            <span className={`text-sm ${inputMode === 'currency' ? 'text-white font-semibold' : 'text-white/60'}`}>
+              Enter {paymentCurrency} Amount
+            </span>
           </div>
 
+          {/* Conditional Input Section */}
+          {inputMode === 'token' ? (
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <label
+                  htmlFor="token-amount"
+                  className="text-white/80 text-sm sm:text-base"
+                >
+                  Number of Tokens ($SHARK)
+                </label>
+                <span className="text-xs sm:text-sm text-white/60">
+                  Min: 1,000 / Max: 1,000,000
+                </span>
+              </div>
+              <input
+                type="range"
+                id="token-amount-slider"
+                min="1000"
+                max="1000000"
+                step="1000"
+                value={tokenAmount}
+                onChange={handleSliderChange}
+                className="w-full h-2 bg-[rgba(0,77,244,0.3)] rounded-lg appearance-none cursor-pointer"
+                aria-label="Select number of tokens"
+              />
+              <div className="flex justify-between items-center mt-2">
+                <span className="text-white/60 text-xs sm:text-sm">1,000</span>
+                <input
+                  type="number"
+                  id="token-amount-input"
+                  value={tokenAmount}
+                  onChange={handleTokenInputChange}
+                  min="1000"
+                  max="1000000"
+                  step="1000"
+                  className="w-24 sm:w-28 px-2 sm:px-3 py-1.5 sm:py-2 bg-[rgba(30,90,140,0.27)] rounded-lg text-white border border-white/10 text-center"
+                  aria-label="Enter token amount"
+                />
+                <span className="text-white/60 text-xs sm:text-sm">
+                  1,000,000
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <label
+                htmlFor="currency-amount"
+                className="text-white/80 text-sm sm:text-base"
+              >
+                Amount in {paymentCurrency}
+              </label>
+              <input
+                type="number"
+                id="currency-amount"
+                value={currencyAmount}
+                onChange={handleCurrencyInputChange}
+                min="0"
+                step={paymentCurrency === 'SOL' ? "0.0001" : "0.01"}
+                className="w-full px-3 py-2 bg-[rgba(30,90,140,0.27)] rounded-lg text-white border border-white/10"
+                aria-label={`Enter amount in ${paymentCurrency}`}
+              />
+               <p className="text-xs text-white/60 text-right">
+                ≈ {calculatedTokenAmount.toLocaleString()} $SHARK
+              </p>
+            </div>
+          )}
+
+          {/* Payment Method */}
           <div className="bg-[rgba(30,90,140,0.27)] backdrop-blur-[15px] rounded-lg p-3 md:p-4 space-y-2">
             <div className="text-sm font-medium text-white mb-2">
               Payment Method
@@ -1232,6 +1384,7 @@ export default function TokenCTA({
             </div>
           </div>
 
+          {/* Summary Section */}
           <div className="bg-[rgba(30,90,140,0.27)] backdrop-blur-[15px] rounded-lg p-3 md:p-4 space-y-2 md:space-y-3 text-xs sm:text-sm md:text-base">
             <div className="flex justify-between">
               <span className="text-white/60">Price Per Token:</span>
@@ -1248,7 +1401,7 @@ export default function TokenCTA({
             <div className="flex justify-between">
               <span className="text-white/60">Tokens to Receive:</span>
               <span className="text-white">
-                {tokenAmount.toLocaleString()} $SHARK
+                {effectiveTokenAmount.toLocaleString()} $SHARK
               </span>
             </div>
             <div className="flex justify-between items-center">
@@ -1266,15 +1419,16 @@ export default function TokenCTA({
             <div className="flex justify-between">
               <span className="text-white/60">Expected Price At Launch:</span>
               <span className="text-[#26DDFF]">
-                +{potentialROI.toFixed(0)}%
+                +{potentialROI >= 0 ? potentialROI.toFixed(0) : 'N/A'}%
               </span>
             </div>
           </div>
 
+          {/* Purchase Button */}
           <div>
             <button
               onClick={handlePurchase}
-              disabled={isProcessing}
+              disabled={isProcessing || effectiveTokenAmount < 1000 || effectiveTokenAmount > 1000000}
               className="w-full px-4 md:px-6 py-3 md:py-4 rounded-[23.5px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-base md:text-lg font-bold disabled:opacity-70"
             >
               {isProcessing ? (
