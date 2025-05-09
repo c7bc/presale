@@ -194,7 +194,7 @@ export default function Tokenomics() {
                   <h4 className="text-lg font-bold text-white mb-2">Token Contract</h4>
                   <div className="bg-[rgba(16,38,68,0.6)] backdrop-blur-md rounded-lg p-3 flex items-center justify-between">
                     <div className="text-white/80 text-xs md:text-sm truncate pr-2">
-                      0x1a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6p7q8r9s0t
+                      32JRgoUDeuTdpGkNTJ9hLYLDFALHjQeTpGLQ2oTFUKzm
                     </div>
                     <button 
                       className="text-[#26DDFF] hover:text-white transition-colors"

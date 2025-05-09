@@ -197,7 +197,7 @@ export default function Whitepaper() {
                 </div>
                 <div className="bg-[rgba(16,38,68,0.6)] backdrop-blur-md rounded-xl p-4 border border-white/5 hover:border-[#26DDFF]/30 transition-all duration-300">
                   <div className="text-[#26DDFF] text-sm mb-1">Decimals</div>
-                  <div className="text-white font-medium">9 (SPL standard)</div>
+                  <div className="text-white font-medium">6 (SPL standard)</div>
                 </div>
                 <div className="bg-[rgba(16,38,68,0.6)] backdrop-blur-md rounded-xl p-4 border border-white/5 hover:border-[#26DDFF]/30 transition-all duration-300">
                   <div className="text-[#26DDFF] text-sm mb-1">Standard</div>
@@ -760,7 +760,7 @@ export default function Whitepaper() {
                   </div>
                   <div>
                     <p className="text-white/60 text-xs">Discord</p>
-                    <p className="text-white">discord.gg/loanshark</p>
+                    <p className="text-white">discord.gg/lshark</p>
                   </div>
                 </div>
                 <div className="bg-[rgba(16,38,68,0.6)] backdrop-blur-md rounded-xl p-4 border border-white/5 hover:border-[#26DDFF]/30 transition-all duration-300 flex items-center">
@@ -769,7 +769,7 @@ export default function Whitepaper() {
                   </div>
                   <div>
                     <p className="text-white/60 text-xs">Email</p>
-                    <p className="text-white">hello@lshark.net</p>
+                    <p className="text-white">support@lshark.net</p>
                   </div>
                 </div>
               </div>
