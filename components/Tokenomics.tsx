@@ -2,12 +2,13 @@
 
 import React, { useState, useEffect } from "react";
 import PieChart from "./PieChart";
-import { Copy, Flame, ChevronRight, VoteIcon, Wallet, Coins, ImageIcon, GamepadIcon, PercentIcon } from "lucide-react";
+import { Copy, Flame, ChevronRight, VoteIcon, Wallet, Coins, ImageIcon, GamepadIcon, PercentIcon, Check } from "lucide-react";
 
 export default function Tokenomics() {
   // Toggle between distribution and utility views
   const [activeView, setActiveView] = useState<"distribution" | "utility">("distribution");
   const [isMobile, setIsMobile] = useState(false);
+  const [copied, setCopied] = useState(false);
   
   // Check if the screen is mobile on component mount and window resize
   useEffect(() => {
@@ -191,19 +192,24 @@ export default function Tokenomics() {
                 </div>
                 
                 <div className="mt-4 md:mt-6 pt-4 md:pt-6 border-t border-white/10">
-                  <h4 className="text-lg font-bold text-white mb-2">Token Contract</h4>
-                  <div className="bg-[rgba(16,38,68,0.6)] backdrop-blur-md rounded-lg p-3 flex items-center justify-between">
-                    <div className="text-white/80 text-xs md:text-sm truncate pr-2">
-                      32JRgoUDeuTdpGkNTJ9hLYLDFALHjQeTpGLQ2oTFUKzm
-                    </div>
-                    <button 
-                      className="text-[#26DDFF] hover:text-white transition-colors"
-                      aria-label="Copy contract address"
-                    >
-                      <Copy className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
+  <h4 className="text-lg font-bold text-white mb-2">Token Contract</h4>
+  <div className="bg-[rgba(16,38,68,0.6)] backdrop-blur-md rounded-lg p-3 flex items-center justify-between">
+    <div className="text-white/80 text-xs md:text-sm truncate pr-2">
+      32JRgoUDeuTdpGkNTJ9hLYLDFALHjQeTpGLQ2oTFUKzm
+    </div>
+    <button 
+      className="text-[#26DDFF] hover:text-white transition-colors"
+      aria-label="Copy contract address"
+      onClick={() => {
+        navigator.clipboard.writeText("32JRgoUDeuTdpGkNTJ9hLYLDFALHjQeTpGLQ2oTFUKzm");
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000); // Reset after 2 seconds
+      }}
+    >
+      {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+    </button>
+  </div>
+</div>
               </div>
 
               {/* Right side - Deflationary and Governance */}
