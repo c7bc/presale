@@ -565,7 +565,7 @@ export default function TokenCTA({
       toast.error("Please enter a valid amount");
       return;
     }
-    if (finalTokenAmount < 1000) {
+    if (finalTokenAmount < 1) {
         toast.error("Minimum purchase is 1,000 $SHARK");
         return;
     }
@@ -1009,7 +1009,7 @@ export default function TokenCTA({
     event: React.ChangeEvent<HTMLInputElement>
   ): void => {
     const value = parseInt(event.target.value);
-    if (!isNaN(value) && value >= 1000 && value <= 1000000) {
+    if (!isNaN(value) && value >= 1 && value <= 1000000) {
       setTokenAmount(value);
       setInputMode('token'); // Ensure mode is set to token
     }
@@ -1428,7 +1428,7 @@ export default function TokenCTA({
           <div>
             <button
               onClick={handlePurchase}
-              disabled={isProcessing || effectiveTokenAmount < 1000 || effectiveTokenAmount > 1000000}
+              disabled={isProcessing || effectiveTokenAmount < 1 || effectiveTokenAmount > 1000000}
               className="w-full px-4 md:px-6 py-3 md:py-4 rounded-[23.5px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-base md:text-lg font-bold disabled:opacity-70"
             >
               {isProcessing ? (
