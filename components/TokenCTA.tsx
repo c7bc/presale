@@ -241,7 +241,7 @@ export default function TokenCTA({
           nextPrice:
             phase.phase_number < presaleData.allPhases.length
               ? `$${presaleData.allPhases[phase.phase_number].token_price}`
-              : "$1.00+",
+              : "$0.050+",
           potentialROI: calculatePotentialROI(phase.token_price),
           name: phase.name,
           description: phase.description,
@@ -1677,12 +1677,13 @@ export default function TokenCTA({
                     </p>
                     <p className="text-xl md:text-2xl font-bold text-white">
                       {phases
-                        .reduce((sum, phase) => sum + phase.totalTokens, 0)
+                        .reduce((sum, phase) => sum + phase.totalTokens, 50_000_000)
+
                         .toLocaleString()}{" "}
                       $SHARK
                     </p>
                     <p className="text-xs text-white/50 mt-1">
-                      20% of Total Supply
+                      20% of Total Supply + 50M reserved
                     </p>
                   </div>
                 </div>
