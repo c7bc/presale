@@ -1613,7 +1613,7 @@ export default function TokenCTA({
                       $SHARK
                     </p>
                     <p className="text-xs text-white/50 mt-1">
-                      15% of Total Supply
+                      20% of Total Supply
                     </p>
                   </div>
                 </div>
