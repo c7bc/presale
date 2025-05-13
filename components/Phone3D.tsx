@@ -422,7 +422,39 @@ export default function Phone3D({
     }
   };
 
-  // UPDATED: Purchase function with proper error handling and toast notifications
+  // FIXED: Calculate tokens based on investment amount and token price
+  const calculateTokenAmount = (amount: number, currency: CurrencyType): number => {
+    // Convert amount to USD based on currency
+    let amountInUSD: number;
+    switch (currency) {
+      case "SOL":
+        amountInUSD = amount * currencyPrices.SOL;
+        break;
+      case "USDT":
+      case "USDC":
+        amountInUSD = amount; // Already in USD
+        break;
+      default:
+        amountInUSD = amount * currencyPrices.SOL;
+    }
+    
+    // Calculate tokens based on USD amount and token price
+    return Math.floor(amountInUSD / tokenPrice);
+  };
+
+  // Calculate tokens based on current investment and currency
+  const tokensToPurchase = calculateTokenAmount(investAmount, selectedCurrency);
+  
+  // Calculate investment value in USD for ROI calculations
+  const investmentInUsd = investAmount * (selectedCurrency === "SOL" ? currencyPrices.SOL : 1);
+  
+  // Estimated value at launch at $0.50 per token
+  const potentialValue = tokensToPurchase * 0.5;
+  
+  // Calculate ROI as percentage
+  const potentialROI = ((potentialValue / investmentInUsd - 1) * 100).toFixed(0);
+
+  // UPDATED: Purchase function with proper error handling and token calculations
   const handlePurchase = useCallback(async () => {
     if (!walletConnected || !publicKey) {
       toast.error("Wallet not connected");
@@ -439,6 +471,19 @@ export default function Phone3D({
       return;
     }
 
+    // Calculate tokens to purchase based on investment amount and current price
+    const finalTokenAmount = calculateTokenAmount(investAmount, selectedCurrency);
+    
+    if (finalTokenAmount < 1000) {
+      toast.error("Minimum purchase is 1,000 $SHARK");
+      return;
+    }
+    
+    if (finalTokenAmount > 1000000) {
+      toast.error("Maximum purchase is 1,000,000 $SHARK");
+      return;
+    }
+
     if (!isWhitelisted) {
       toast.error("You need to be whitelisted to participate");
       return;
@@ -449,9 +494,7 @@ export default function Phone3D({
 
     try {
       // Step 1: Request transaction from backend
-      console.log(`[Phone3D] Requesting transaction for investment of ${investAmount} ${selectedCurrency}`);
-      
-      const tokensToBuy = investAmount * 10000;
+      console.log(`[Phone3D] Requesting transaction for investment of ${investAmount} ${selectedCurrency} (${finalTokenAmount} tokens)`);
       
       const purchaseResponse = await fetch("/api/presale/purchase", {
         method: "POST",
@@ -464,7 +507,7 @@ export default function Phone3D({
           paymentCurrency: selectedCurrency,
           paymentAmount: investAmount,
           paymentTxId: "pending",
-          amount: tokensToBuy
+          amount: finalTokenAmount
         }),
       });
 
@@ -504,62 +547,61 @@ export default function Phone3D({
         throw new Error("Failed to get latest blockhash. Please try again.");
       }
 
-      // Step 4: Send transaction via robustConnection
       // Step 4: Send transaction via robustConnection or directly via Phantom
-let signature;
-try {
-  toast.loading("Please sign the payment transaction...", { id: purchaseToast });
-  console.log("[Phone3D] Preparing to send transaction...");
-  
-  // Check if the connected wallet is Phantom and use direct method
-  if ("solana" in window && window.solana?.isPhantom) {
-    console.log("[Phone3D] Detected Phantom wallet, using direct signAndSendTransaction...");
-    const phantomProvider = window.solana;
-    
-    // Ensure the Phantom provider is connected
-    if (!phantomProvider.isConnected) {
-      await phantomProvider.connect();
-    }
+      let signature;
+      try {
+        toast.loading("Please sign the payment transaction...", { id: purchaseToast });
+        console.log("[Phone3D] Preparing to send transaction...");
+        
+        // Check if the connected wallet is Phantom and use direct method
+        if ("solana" in window && window.solana?.isPhantom) {
+          console.log("[Phone3D] Detected Phantom wallet, using direct signAndSendTransaction...");
+          const phantomProvider = window.solana;
+          
+          // Ensure the Phantom provider is connected
+          if (!phantomProvider.isConnected) {
+            await phantomProvider.connect();
+          }
 
-    // Use Phantom's signAndSendTransaction directly
-    const { signature: phantomSignature } = await phantomProvider.signAndSendTransaction(transaction, {
-      skipPreflight: false, // Verify transaction before sending
-      preflightCommitment: 'confirmed', // Confirmation level
-      maxRetries: 3, // Retry attempts
-    });
-    signature = phantomSignature;
-    console.log(`[Phone3D] Transaction sent via Phantom direct method with signature: ${signature}`);
-  } else {
-    // Fallback to wallet adapter's sendTransaction for non-Phantom wallets
-    console.log("[Phone3D] Using wallet adapter sendTransaction for non-Phantom wallet...");
-    signature = await robustConnection.sendTransaction(transaction, {
-      publicKey, 
-      sendTransaction
-    });
-    console.log(`[Phone3D] Transaction sent via wallet adapter with signature: ${signature}`);
-  }
-  
-  toast.loading("Processing payment transaction...", { id: purchaseToast });
-} catch (error) {
-  console.error("[Phone3D] Error sending transaction:", error);
-  
-  toast.dismiss(purchaseToast);
-  
-  // Provide clear error messages based on the error type
-  const err = error as ExtendedError;
-  if (err.message?.includes("Transaction simulation failed")) {
-    if (selectedCurrency === 'SOL') {
-      toast.error("Insufficient SOL balance for this purchase");
-    } else {
-      toast.error(`Insufficient ${selectedCurrency} balance for this purchase`);
-    }
-  } else if (err.message?.includes("User rejected")) {
-    toast.error("Transaction was rejected by user");
-  } else {
-    toast.error(err.message || "Failed to send transaction");
-  }
-  throw error; // Rethrow to halt execution
-}
+          // Use Phantom's signAndSendTransaction directly
+          const { signature: phantomSignature } = await phantomProvider.signAndSendTransaction(transaction, {
+            skipPreflight: false, // Verify transaction before sending
+            preflightCommitment: 'confirmed', // Confirmation level
+            maxRetries: 3, // Retry attempts
+          });
+          signature = phantomSignature;
+          console.log(`[Phone3D] Transaction sent via Phantom direct method with signature: ${signature}`);
+        } else {
+          // Fallback to wallet adapter's sendTransaction for non-Phantom wallets
+          console.log("[Phone3D] Using wallet adapter sendTransaction for non-Phantom wallet...");
+          signature = await robustConnection.sendTransaction(transaction, {
+            publicKey, 
+            sendTransaction
+          });
+          console.log(`[Phone3D] Transaction sent via wallet adapter with signature: ${signature}`);
+        }
+        
+        toast.loading("Processing payment transaction...", { id: purchaseToast });
+      } catch (error) {
+        console.error("[Phone3D] Error sending transaction:", error);
+        
+        toast.dismiss(purchaseToast);
+        
+        // Provide clear error messages based on the error type
+        const err = error as ExtendedError;
+        if (err.message?.includes("Transaction simulation failed")) {
+          if (selectedCurrency === 'SOL') {
+            toast.error("Insufficient SOL balance for this purchase");
+          } else {
+            toast.error(`Insufficient ${selectedCurrency} balance for this purchase`);
+          }
+        } else if (err.message?.includes("User rejected")) {
+          toast.error("Transaction was rejected by user");
+        } else {
+          toast.error(err.message || "Failed to send transaction");
+        }
+        throw error; // Rethrow to halt execution
+      }
 
       // Step 5: Wait for transaction confirmation
       try {
@@ -602,7 +644,7 @@ try {
             transactionSignature: signature,
             phaseId: presaleData?.currentPhase?.id,
             token: authToken,
-            tokenAmount: tokensToBuy,
+            tokenAmount: finalTokenAmount,
             paymentAmount: investAmount,
             paymentCurrency: selectedCurrency
           }),
@@ -647,55 +689,54 @@ try {
         const confirmData = await confirmResponse.json();
 
         // Check if we received a token transaction to sign
-        // Check if we received a token transaction to sign
-if (confirmData.tokenTransaction && confirmData.tokenTransaction.serializedTransaction) {
-  toast.loading("Please sign the token receipt transaction...", { id: purchaseToast });
-  
-  // Process the token transaction (LSHARK tokens being sent to user)
-  const tokenTxBuffer = Buffer.from(confirmData.tokenTransaction.serializedTransaction, 'base64');
-  const tokenTransaction = Transaction.from(tokenTxBuffer);
-  
-  // Update the blockhash
-  const latestTokenBlockhash = await robustConnection.getLatestBlockhash('confirmed');
-  tokenTransaction.recentBlockhash = latestTokenBlockhash.blockhash;
-  tokenTransaction.feePayer = publicKey;
-  
-  let tokenTxSignature;
-  
-  // Check if the connected wallet is Phantom and use direct method for token transaction
-  if ("solana" in window && window.solana?.isPhantom) {
-    console.log("[Phone3D] Detected Phantom wallet, using direct signAndSendTransaction for token transaction...");
-    const phantomProvider = window.solana;
-    
-    // Use Phantom's signAndSendTransaction directly
-    const { signature: phantomTokenSignature } = await phantomProvider.signAndSendTransaction(tokenTransaction, {
-      skipPreflight: false, // Verify transaction before sending
-      preflightCommitment: 'confirmed', // Confirmation level
-      maxRetries: 3, // Retry attempts
-    });
-    
-    tokenTxSignature = phantomTokenSignature;
-    console.log(`[Phone3D] Token transaction sent via Phantom direct method with signature: ${tokenTxSignature}`);
-  } else {
-    // Fallback to wallet adapter's sendTransaction for non-Phantom wallets
-    console.log("[Phone3D] Using wallet adapter sendTransaction for token transaction...");
-    tokenTxSignature = await robustConnection.sendTransaction(tokenTransaction, {
-      publicKey,
-      sendTransaction
-    });
-    
-    console.log(`[Phone3D] Token transaction sent via wallet adapter with signature: ${tokenTxSignature}`);
-  }
-  
-  // Wait for token transaction confirmation
-  await robustConnection.confirmTransaction({
-    signature: tokenTxSignature,
-    blockhash: tokenTransaction.recentBlockhash!,
-    lastValidBlockHeight: latestTokenBlockhash.lastValidBlockHeight,
-  }, 'confirmed');
-  
-  console.log("[Phone3D] Token transaction confirmed");
-}
+        if (confirmData.tokenTransaction && confirmData.tokenTransaction.serializedTransaction) {
+          toast.loading("Please sign the token receipt transaction...", { id: purchaseToast });
+          
+          // Process the token transaction (LSHARK tokens being sent to user)
+          const tokenTxBuffer = Buffer.from(confirmData.tokenTransaction.serializedTransaction, 'base64');
+          const tokenTransaction = Transaction.from(tokenTxBuffer);
+          
+          // Update the blockhash
+          const latestTokenBlockhash = await robustConnection.getLatestBlockhash('confirmed');
+          tokenTransaction.recentBlockhash = latestTokenBlockhash.blockhash;
+          tokenTransaction.feePayer = publicKey;
+          
+          let tokenTxSignature;
+          
+          // Check if the connected wallet is Phantom and use direct method for token transaction
+          if ("solana" in window && window.solana?.isPhantom) {
+            console.log("[Phone3D] Detected Phantom wallet, using direct signAndSendTransaction for token transaction...");
+            const phantomProvider = window.solana;
+            
+            // Use Phantom's signAndSendTransaction directly
+            const { signature: phantomTokenSignature } = await phantomProvider.signAndSendTransaction(tokenTransaction, {
+              skipPreflight: false, // Verify transaction before sending
+              preflightCommitment: 'confirmed', // Confirmation level
+              maxRetries: 3, // Retry attempts
+            });
+            
+            tokenTxSignature = phantomTokenSignature;
+            console.log(`[Phone3D] Token transaction sent via Phantom direct method with signature: ${tokenTxSignature}`);
+          } else {
+            // Fallback to wallet adapter's sendTransaction for non-Phantom wallets
+            console.log("[Phone3D] Using wallet adapter sendTransaction for token transaction...");
+            tokenTxSignature = await robustConnection.sendTransaction(tokenTransaction, {
+              publicKey,
+              sendTransaction
+            });
+            
+            console.log(`[Phone3D] Token transaction sent via wallet adapter with signature: ${tokenTxSignature}`);
+          }
+          
+          // Wait for token transaction confirmation
+          await robustConnection.confirmTransaction({
+            signature: tokenTxSignature,
+            blockhash: tokenTransaction.recentBlockhash!,
+            lastValidBlockHeight: latestTokenBlockhash.lastValidBlockHeight,
+          }, 'confirmed');
+          
+          console.log("[Phone3D] Token transaction confirmed");
+        }
 
         // Purchase successful
         console.log("[Phone3D] Purchase fully completed!");
@@ -707,7 +748,7 @@ if (confirmData.tokenTransaction && confirmData.tokenTransaction.serializedTrans
         // Update localStorage with new token count
         try {
           const currentTokens = Number(localStorage.getItem('userTokens') || '0');
-          const newTotal = currentTokens + tokensToBuy;
+          const newTotal = currentTokens + finalTokenAmount;
           localStorage.setItem('userTokens', newTotal.toString());
         } catch (storageError) {
           console.error("Failed to update token count in localStorage:", storageError);
@@ -747,13 +788,19 @@ if (confirmData.tokenTransaction && confirmData.tokenTransaction.serializedTrans
     } finally {
       setIsProcessing(false);
     }
-  }, [walletConnected, publicKey, token, investAmount, selectedCurrency, isWhitelisted, presaleData?.currentPhase?.id, sendTransaction, onPurchaseComplete]);
-
-  // Calculate token values based on selected currency
-  const tokensToPurchase = investAmount * 10000;
-  const investmentInUsd = investAmount * (currencyPrices[selectedCurrency] || 1);
-  const potentialValue = tokensToPurchase * 0.5; // Estimated value at launch at $0.50
-  const potentialROI = ((potentialValue / investmentInUsd) * 100).toFixed(0);
+  }, [
+    walletConnected, 
+    publicKey, 
+    token, 
+    investAmount, 
+    selectedCurrency, 
+    isWhitelisted, 
+    presaleData?.currentPhase?.id, 
+    sendTransaction, 
+    onPurchaseComplete, 
+    calculateTokenAmount, 
+    tokenPrice
+  ]);
 
   return (
     <div
@@ -1061,7 +1108,7 @@ if (confirmData.tokenTransaction && confirmData.tokenTransaction.serializedTrans
                 {/* Details */}
                 <div className="mt-3 text-[10px]">
                   <div className="flex justify-between text-white/70">
-                    <span className="whitespace-nowrap">You&apos;ll receive:</span>
+                    <span className="whitespace-nowrap">You'll receive:</span>
                     <span className="text-white whitespace-nowrap">{tokensToPurchase.toLocaleString()} $SHARK</span>
                   </div>
                   <div className="flex justify-between text-white/70 mt-1">
@@ -1083,13 +1130,15 @@ if (confirmData.tokenTransaction && confirmData.tokenTransaction.serializedTrans
               <button 
                 className={`w-full py-3 rounded-[12px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-sm font-bold disabled:opacity-70 ${styles.buttonPrimary}`}
                 onClick={handlePurchase}
-                disabled={isProcessing}
+                disabled={isProcessing || tokensToPurchase < 1000}
               >
                 {isProcessing ? (
                   <div className="flex items-center justify-center">
                     <Loader2 className="w-4 h-4 mr-1 animate-spin" />
                     <span className="whitespace-nowrap">Processing...</span>
                   </div>
+                ) : tokensToPurchase < 1000 ? (
+                  <span className="whitespace-nowrap">Minimum 1,000 tokens</span>
                 ) : (
                   <span className="whitespace-nowrap">{`Buy with ${investAmount} ${selectedCurrency}`}</span>
                 )}

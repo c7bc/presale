@@ -57,12 +57,16 @@ export default function TokenCTA({
   const [transactionId, setTransactionId] = useState("");
 
   // NEW: Local state for whitelist status to avoid waiting for parent props
-  const [localWhitelistStatus, setLocalWhitelistStatus] = useState<WhitelistStatus | null>(whitelistStatus);
+  const [localWhitelistStatus, setLocalWhitelistStatus] =
+    useState<WhitelistStatus | null>(whitelistStatus);
   const [isVerifyingLocally, setIsVerifyingLocally] = useState(false);
   const [userTokensLocal, setUserTokensLocal] = useState<number>(0);
 
   // Status da whitelist - prioriza estado local, depois props
-  const isWhitelisted = isAuthenticated && (localWhitelistStatus?.verified === true || whitelistStatus?.verified === true);
+  const isWhitelisted =
+    isAuthenticated &&
+    (localWhitelistStatus?.verified === true ||
+      whitelistStatus?.verified === true);
   const [isVerifying, setIsVerifying] = useState(false);
 
   // Mecanismo de backup para evitar loading infinito
@@ -71,7 +75,9 @@ export default function TokenCTA({
   // NEW: Direct API call functions for whitelist and user status
   const verifyWhitelistDirectly = useCallback(async () => {
     if (!token || !isAuthenticated) {
-      console.log("[TokenCTA] No token or not authenticated, can't verify whitelist");
+      console.log(
+        "[TokenCTA] No token or not authenticated, can't verify whitelist"
+      );
       return null;
     }
 
@@ -79,12 +85,12 @@ export default function TokenCTA({
     console.log("[TokenCTA] Directly verifying whitelist status");
 
     try {
-      const response = await fetch('/api/presale/whitelist-verification', {
-        method: 'GET',
+      const response = await fetch("/api/presale/whitelist-verification", {
+        method: "GET",
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
       });
 
       if (!response.ok) {
@@ -106,19 +112,21 @@ export default function TokenCTA({
   // NEW: Fetch user status directly
   const fetchUserStatusDirectly = useCallback(async () => {
     if (!token || !isAuthenticated) {
-      console.log("[TokenCTA] No token or not authenticated, can't fetch user status");
+      console.log(
+        "[TokenCTA] No token or not authenticated, can't fetch user status"
+      );
       return null;
     }
 
     console.log("[TokenCTA] Directly fetching user status");
 
     try {
-      const response = await fetch('/api/presale/user-status', {
-        method: 'GET',
+      const response = await fetch("/api/presale/user-status", {
+        method: "GET",
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
       });
 
       if (!response.ok) {
@@ -132,7 +140,7 @@ export default function TokenCTA({
       if (data.totalTokens !== undefined) {
         setUserTokensLocal(data.totalTokens);
         try {
-          localStorage.setItem('userTokens', data.totalTokens.toString());
+          localStorage.setItem("userTokens", data.totalTokens.toString());
         } catch (e) {
           console.error("Failed to update localStorage with token count", e);
         }
@@ -163,14 +171,19 @@ export default function TokenCTA({
 
       // If authenticated but not checked yet, perform direct API calls
       if (isAuthenticated && token && !localWhitelistStatus) {
-        console.log("[TokenCTA] Wallet connected and authenticated, performing direct API calls");
+        console.log(
+          "[TokenCTA] Wallet connected and authenticated, performing direct API calls"
+        );
 
         // Execute both checks in parallel
         Promise.all([
           verifyWhitelistDirectly(),
-          fetchUserStatusDirectly()
+          fetchUserStatusDirectly(),
         ]).then(([whitelistData, userData]) => {
-          console.log("[TokenCTA] All direct API calls completed", { whitelistData, userData });
+          console.log("[TokenCTA] All direct API calls completed", {
+            whitelistData,
+            userData,
+          });
           // Force set internal checks done to exit loading state
           setInternalChecksDone(true);
         });
@@ -179,11 +192,22 @@ export default function TokenCTA({
       setConnected(false);
       setLocalWhitelistStatus(null); // Reset local whitelist status when wallet disconnects
     }
-  }, [publicKey, isAuthenticated, token, verifyWhitelistDirectly, fetchUserStatusDirectly, localWhitelistStatus]);
+  }, [
+    publicKey,
+    isAuthenticated,
+    token,
+    verifyWhitelistDirectly,
+    fetchUserStatusDirectly,
+    localWhitelistStatus,
+  ]);
 
   // Update local whitelist status when prop changes
   useEffect(() => {
-    if (whitelistStatus && (!localWhitelistStatus || whitelistStatus.verified !== localWhitelistStatus.verified)) {
+    if (
+      whitelistStatus &&
+      (!localWhitelistStatus ||
+        whitelistStatus.verified !== localWhitelistStatus.verified)
+    ) {
       setLocalWhitelistStatus(whitelistStatus);
     }
   }, [whitelistStatus, localWhitelistStatus]);
@@ -201,7 +225,7 @@ export default function TokenCTA({
   // Token Purchase states
   const [tokenAmount, setTokenAmount] = useState(1000); // Changed default to 1000
   const [currencyAmount, setCurrencyAmount] = useState(0); // State for currency input
-  const [inputMode, setInputMode] = useState<'token' | 'currency'>('token'); // State for input mode
+  const [inputMode, setInputMode] = useState<"token" | "currency">("token"); // State for input mode
 
   // State for presale phases - initialize with data from API if available
   const [phases, setPhases] = useState(() => {
@@ -421,7 +445,7 @@ export default function TokenCTA({
 
   // Calculate payment amounts based on input mode
   const paymentAmount = useMemo(() => {
-    if (inputMode === 'token') {
+    if (inputMode === "token") {
       const totalCost = tokenAmount * currentPrice; // Cost in USD
       switch (paymentCurrency) {
         case "SOL":
@@ -432,14 +456,22 @@ export default function TokenCTA({
         default:
           return totalCost / tokenPrices.SOL;
       }
-    } else { // inputMode === 'currency'
+    } else {
+      // inputMode === 'currency'
       return currencyAmount; // The amount entered by the user
     }
-  }, [inputMode, tokenAmount, currencyAmount, currentPrice, paymentCurrency, tokenPrices]);
+  }, [
+    inputMode,
+    tokenAmount,
+    currencyAmount,
+    currentPrice,
+    paymentCurrency,
+    tokenPrices,
+  ]);
 
   // Calculate token amount based on currency input
   const calculatedTokenAmount = useMemo(() => {
-    if (inputMode === 'currency') {
+    if (inputMode === "currency") {
       let costInUSD: number;
       switch (paymentCurrency) {
         case "SOL":
@@ -453,14 +485,22 @@ export default function TokenCTA({
           costInUSD = currencyAmount * tokenPrices.SOL;
       }
       return Math.floor(costInUSD / currentPrice); // Use floor to avoid fractional tokens
-    } else { // inputMode === 'token'
+    } else {
+      // inputMode === 'token'
       return tokenAmount; // The amount entered by the user
     }
-  }, [inputMode, currencyAmount, tokenAmount, currentPrice, paymentCurrency, tokenPrices]);
+  }, [
+    inputMode,
+    currencyAmount,
+    tokenAmount,
+    currentPrice,
+    paymentCurrency,
+    tokenPrices,
+  ]);
 
   // Update the other input when one changes
   useEffect(() => {
-    if (inputMode === 'token') {
+    if (inputMode === "token") {
       const totalCost = tokenAmount * currentPrice;
       let newCurrencyAmount: number;
       switch (paymentCurrency) {
@@ -475,9 +515,13 @@ export default function TokenCTA({
           newCurrencyAmount = totalCost / tokenPrices.SOL;
       }
       // Format currency amount based on currency type
-      const formattedAmount = paymentCurrency === "SOL" ? parseFloat(newCurrencyAmount.toFixed(4)) : parseFloat(newCurrencyAmount.toFixed(2));
+      const formattedAmount =
+        paymentCurrency === "SOL"
+          ? parseFloat(newCurrencyAmount.toFixed(4))
+          : parseFloat(newCurrencyAmount.toFixed(2));
       setCurrencyAmount(formattedAmount);
-    } else { // inputMode === 'currency'
+    } else {
+      // inputMode === 'currency'
       let costInUSD: number;
       switch (paymentCurrency) {
         case "SOL":
@@ -494,11 +538,18 @@ export default function TokenCTA({
       // Prevent setting tokenAmount below minimum if currencyAmount is too low
       setTokenAmount(Math.max(1000, newTokenAmount));
     }
-  }, [inputMode, tokenAmount, currencyAmount, currentPrice, paymentCurrency, tokenPrices.SOL]);
-
+  }, [
+    inputMode,
+    tokenAmount,
+    currencyAmount,
+    currentPrice,
+    paymentCurrency,
+    tokenPrices.SOL,
+  ]);
 
   // Potential value calculations (using the effective token amount)
-  const effectiveTokenAmount = inputMode === 'token' ? tokenAmount : calculatedTokenAmount;
+  const effectiveTokenAmount =
+    inputMode === "token" ? tokenAmount : calculatedTokenAmount;
   const potentialValue = effectiveTokenAmount * 0.5; // Estimated value at launch
   const potentialROI =
     (potentialValue / (effectiveTokenAmount * currentPrice) - 1) * 100;
@@ -559,19 +610,20 @@ export default function TokenCTA({
     }
 
     // Use the effective token amount for validation and purchase
-    const finalTokenAmount = inputMode === 'token' ? tokenAmount : calculatedTokenAmount;
+    const finalTokenAmount =
+      inputMode === "token" ? tokenAmount : calculatedTokenAmount;
 
     if (finalTokenAmount <= 0) {
       toast.error("Please enter a valid amount");
       return;
     }
-    if (finalTokenAmount < 1) {
-        toast.error("Minimum purchase is 1,000 $SHARK");
-        return;
+    if (finalTokenAmount < 1000) {
+      toast.error("Minimum purchase is 1,000 $SHARK");
+      return;
     }
     if (finalTokenAmount > 1000000) {
-        toast.error("Maximum purchase is 1,000,000 $SHARK");
-        return;
+      toast.error("Maximum purchase is 1,000,000 $SHARK");
+      return;
     }
 
     if (!isWhitelisted) {
@@ -1011,22 +1063,22 @@ export default function TokenCTA({
     const value = parseInt(event.target.value);
     if (!isNaN(value) && value >= 1 && value <= 1000000) {
       setTokenAmount(value);
-      setInputMode('token'); // Ensure mode is set to token
+      setInputMode("token"); // Ensure mode is set to token
     }
   };
 
   const handleTokenInputChange = (
-    event: React.ChangeEvent<HTMLInputElement>
-  ): void => {
-    const value = parseInt(event.target.value);
-    if (!isNaN(value) && value >= 0 && value <= 1000000) {
-      setTokenAmount(value);
-      setInputMode('token'); // Ensure mode is set to token
-    } else if (event.target.value === '') {
-      setTokenAmount(0); // Allow clearing the input
-      setInputMode('token');
-    }
-  };
+  event: React.ChangeEvent<HTMLInputElement>
+): void => {
+  const value = parseInt(event.target.value);
+  if (!isNaN(value) && value >= 1000 && value <= 1000000) {
+    setTokenAmount(value);
+    setInputMode('token'); // Ensure mode is set to token
+  } else if (event.target.value === '') {
+    setTokenAmount(1000); // Set to minimum instead of 0
+    setInputMode('token');
+  }
+};
 
   const handleCurrencyInputChange = (
     event: React.ChangeEvent<HTMLInputElement>
@@ -1034,16 +1086,16 @@ export default function TokenCTA({
     const value = parseFloat(event.target.value);
     if (!isNaN(value) && value >= 0) {
       setCurrencyAmount(value);
-      setInputMode('currency'); // Ensure mode is set to currency
-    } else if (event.target.value === '') {
+      setInputMode("currency"); // Ensure mode is set to currency
+    } else if (event.target.value === "") {
       setCurrencyAmount(0); // Allow clearing the input
-      setInputMode('currency');
+      setInputMode("currency");
     }
   };
 
   // Function to toggle input mode
   const toggleInputMode = () => {
-    setInputMode(prevMode => prevMode === 'token' ? 'currency' : 'token');
+    setInputMode((prevMode) => (prevMode === "token" ? "currency" : "token"));
   };
 
   // Function to generate width classes based on percentage
@@ -1179,7 +1231,8 @@ export default function TokenCTA({
 
     if (isWhitelisted && isPurchaseComplete) {
       // Use effectiveTokenAmount for display after purchase
-      const purchasedTokenAmount = inputMode === 'token' ? tokenAmount : calculatedTokenAmount;
+      const purchasedTokenAmount =
+        inputMode === "token" ? tokenAmount : calculatedTokenAmount;
       return (
         <div className="space-y-4 md:space-y-6">
           <div className="flex items-center justify-center mb-2 md:mb-4">
@@ -1263,7 +1316,13 @@ export default function TokenCTA({
         <div className="space-y-4 md:space-y-6">
           {/* Input Mode Toggle */}
           <div className="flex justify-center items-center gap-2">
-            <span className={`text-sm ${inputMode === 'token' ? 'text-white font-semibold' : 'text-white/60'}`}>
+            <span
+              className={`text-sm ${
+                inputMode === "token"
+                  ? "text-white font-semibold"
+                  : "text-white/60"
+              }`}
+            >
               Enter $SHARK Amount
             </span>
             <button
@@ -1273,13 +1332,19 @@ export default function TokenCTA({
             >
               <ArrowRightLeft className="w-4 h-4" />
             </button>
-            <span className={`text-sm ${inputMode === 'currency' ? 'text-white font-semibold' : 'text-white/60'}`}>
+            <span
+              className={`text-sm ${
+                inputMode === "currency"
+                  ? "text-white font-semibold"
+                  : "text-white/60"
+              }`}
+            >
               Enter {paymentCurrency} Amount
             </span>
           </div>
 
           {/* Conditional Input Section */}
-          {inputMode === 'token' ? (
+          {inputMode === "token" ? (
             <div className="space-y-2">
               <div className="flex justify-between">
                 <label
@@ -1335,11 +1400,11 @@ export default function TokenCTA({
                 value={currencyAmount}
                 onChange={handleCurrencyInputChange}
                 min="0"
-                step={paymentCurrency === 'SOL' ? "0.0001" : "0.01"}
+                step={paymentCurrency === "SOL" ? "0.0001" : "0.01"}
                 className="w-full px-3 py-2 bg-[rgba(30,90,140,0.27)] rounded-lg text-white border border-white/10"
                 aria-label={`Enter amount in ${paymentCurrency}`}
               />
-               <p className="text-xs text-white/60 text-right">
+              <p className="text-xs text-white/60 text-right">
                 ≈ {calculatedTokenAmount.toLocaleString()} $SHARK
               </p>
             </div>
@@ -1419,7 +1484,7 @@ export default function TokenCTA({
             <div className="flex justify-between">
               <span className="text-white/60">Expected Price At Launch:</span>
               <span className="text-[#26DDFF]">
-                +{potentialROI >= 0 ? potentialROI.toFixed(0) : 'N/A'}%
+                +{potentialROI >= 0 ? potentialROI.toFixed(0) : "N/A"}%
               </span>
             </div>
           </div>
@@ -1428,7 +1493,11 @@ export default function TokenCTA({
           <div>
             <button
               onClick={handlePurchase}
-              disabled={isProcessing || effectiveTokenAmount < 1 || effectiveTokenAmount > 1000000}
+              disabled={
+                isProcessing ||
+                effectiveTokenAmount < 1 ||
+                effectiveTokenAmount > 1000000
+              }
               className="w-full px-4 md:px-6 py-3 md:py-4 rounded-[23.5px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-base md:text-lg font-bold disabled:opacity-70"
             >
               {isProcessing ? (
