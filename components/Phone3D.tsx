@@ -31,6 +31,15 @@ interface ExtendedError extends Error {
   [key: string]: unknown;
 }
 
+// Add gtag type definition
+declare global {
+  interface Window {
+    gtag: (command: string, action: string, params: any) => void;
+    solana?: any;
+    dataLayer: any[];
+  }
+}
+
 interface Phone3DProps {
   presaleData: PresaleData;
   isAuthenticated?: boolean;
@@ -106,12 +115,10 @@ export default function Phone3D({
   // Direct whitelist verification - NEW FUNCTION!
   const verifyWhitelistDirectly = useCallback(async () => {
     if (!token || !isAuthenticated) {
-      console.log("[Phone3D] No token or not authenticated, can't verify whitelist");
       return null;
     }
     
     setIsVerifyingLocally(true);
-    console.log("[Phone3D] Directly verifying whitelist status");
     
     try {
       const response = await fetch('/api/presale/whitelist-verification', {
@@ -127,11 +134,9 @@ export default function Phone3D({
       }
       
       const data = await response.json();
-      console.log("[Phone3D] Direct whitelist verification result:", data);
       setLocalWhitelistStatus(data);
       return data;
     } catch (error) {
-      console.error("[Phone3D] Direct whitelist verification error:", error);
       return null;
     } finally {
       setIsVerifyingLocally(false);
@@ -141,11 +146,8 @@ export default function Phone3D({
   // Fetch user status directly - NEW FUNCTION!
   const fetchUserStatusDirectly = useCallback(async () => {
     if (!token || !isAuthenticated) {
-      console.log("[Phone3D] No token or not authenticated, can't fetch user status");
       return null;
     }
-    
-    console.log("[Phone3D] Directly fetching user status");
     
     try {
       const response = await fetch('/api/presale/user-status', {
@@ -161,20 +163,18 @@ export default function Phone3D({
       }
       
       const data = await response.json();
-      console.log("[Phone3D] Direct user status result:", data);
       
       // Store tokens in localStorage for persistence
       if (data.totalTokens !== undefined) {
         try {
           localStorage.setItem('userTokens', data.totalTokens.toString());
         } catch (e) {
-          console.error("Failed to update localStorage with token count", e);
+          // Failed to update localStorage
         }
       }
       
       return data;
     } catch (error) {
-      console.error("[Phone3D] Direct user status fetch error:", error);
       return null;
     }
   }, [token, isAuthenticated]);
@@ -186,15 +186,11 @@ export default function Phone3D({
       
       // If authenticated but not checked yet, perform direct API calls
       if (isAuthenticated && token && !localWhitelistStatus) {
-        console.log("[Phone3D] Wallet connected and authenticated, performing direct API calls");
-        
         // Execute both checks in parallel
         Promise.all([
           verifyWhitelistDirectly(),
           fetchUserStatusDirectly()
-        ]).then(([whitelistData, userData]) => {
-          console.log("[Phone3D] All direct API calls completed", { whitelistData, userData });
-        });
+        ]);
       }
     } else {
       setWalletConnected(false);
@@ -336,7 +332,6 @@ export default function Phone3D({
   useEffect(() => {
     if (isAuthenticated && !internalChecksDone) {
       const timer = setTimeout(() => {
-        console.log("[Phone3D] Forcing internal checks done after timeout");
         setInternalChecksDone(true);
       }, 3500);
       return () => clearTimeout(timer);
@@ -354,22 +349,17 @@ export default function Phone3D({
     
     try {
       if (walletConnected && publicKey) {
-        console.log("Starting safe disconnection process");
-        
         // Use safeDisconnect from useAuth hook
         await safeDisconnect();
         
         toast.success("Wallet disconnected successfully");
       } else {
-        console.log("Opening wallet selection modal");
-        
         // Show wallet selection modal
         document.querySelector('.wallet-adapter-button')?.dispatchEvent(
           new MouseEvent('click', { bubbles: true })
         );
       }
     } catch (error) {
-      console.error("Error during wallet connection/disconnection:", error);
       toast.error("Failed to connect/disconnect wallet");
     }
 
@@ -413,7 +403,6 @@ export default function Phone3D({
       await checkWhitelistStatus();
       toast.success("Verification status updated", { id: verifyToast });
     } catch (error) {
-      console.error("Error checking whitelist status:", error);
       toast.error("Failed to check verification status", { id: verifyToast });
     } finally {
       setTimeout(() => {
@@ -494,8 +483,6 @@ export default function Phone3D({
 
     try {
       // Step 1: Request transaction from backend
-      console.log(`[Phone3D] Requesting transaction for investment of ${investAmount} ${selectedCurrency} (${finalTokenAmount} tokens)`);
-      
       const purchaseResponse = await fetch("/api/presale/purchase", {
         method: "POST",
         headers: {
@@ -529,19 +516,16 @@ export default function Phone3D({
       }
 
       // Step 2: Deserialize transaction
-      console.log("[Phone3D] Deserializing transaction...");
       const transactionBuffer = Buffer.from(base64Transaction, 'base64');
       const transaction = Transaction.from(transactionBuffer);
       
       // Step 3: Get latest blockhash using robustConnection
       let latestBlockhash;
       try {
-        console.log("[Phone3D] Getting latest blockhash using robustConnection...");
         latestBlockhash = await robustConnection.getLatestBlockhash('confirmed');
         transaction.recentBlockhash = latestBlockhash.blockhash;
         transaction.feePayer = publicKey;
       } catch (error) {
-        console.error("[Phone3D] Error getting blockhash:", error);
         toast.dismiss(purchaseToast);
         toast.error("Failed to get latest blockhash. Please try again.");
         throw new Error("Failed to get latest blockhash. Please try again.");
@@ -551,11 +535,9 @@ export default function Phone3D({
       let signature;
       try {
         toast.loading("Please sign the payment transaction...", { id: purchaseToast });
-        console.log("[Phone3D] Preparing to send transaction...");
         
         // Check if the connected wallet is Phantom and use direct method
         if ("solana" in window && window.solana?.isPhantom) {
-          console.log("[Phone3D] Detected Phantom wallet, using direct signAndSendTransaction...");
           const phantomProvider = window.solana;
           
           // Ensure the Phantom provider is connected
@@ -570,21 +552,16 @@ export default function Phone3D({
             maxRetries: 3, // Retry attempts
           });
           signature = phantomSignature;
-          console.log(`[Phone3D] Transaction sent via Phantom direct method with signature: ${signature}`);
         } else {
           // Fallback to wallet adapter's sendTransaction for non-Phantom wallets
-          console.log("[Phone3D] Using wallet adapter sendTransaction for non-Phantom wallet...");
           signature = await robustConnection.sendTransaction(transaction, {
             publicKey, 
             sendTransaction
           });
-          console.log(`[Phone3D] Transaction sent via wallet adapter with signature: ${signature}`);
         }
         
         toast.loading("Processing payment transaction...", { id: purchaseToast });
       } catch (error) {
-        console.error("[Phone3D] Error sending transaction:", error);
-        
         toast.dismiss(purchaseToast);
         
         // Provide clear error messages based on the error type
@@ -605,7 +582,6 @@ export default function Phone3D({
 
       // Step 5: Wait for transaction confirmation
       try {
-        console.log("[Phone3D] Waiting for transaction confirmation...");
         const confirmation = await robustConnection.confirmTransaction({
           signature,
           blockhash: transaction.recentBlockhash!,
@@ -620,7 +596,6 @@ export default function Phone3D({
         
         toast.loading("Payment confirmed! Processing tokens...", { id: purchaseToast });
       } catch (error) {
-        console.error("[Phone3D] Transaction confirmation error:", error);
         toast.dismiss(purchaseToast);
         toast.error("Transaction confirmation failed. Please check your wallet for details.");
         throw error;
@@ -628,8 +603,6 @@ export default function Phone3D({
 
       // Step 6: Confirm transaction with the backend to receive tokens
       try {
-        console.log("[Phone3D] Confirming transaction with backend to receive tokens...");
-        
         // Store the token to avoid synchronization problems
         const authToken = token;
         
@@ -655,11 +628,9 @@ export default function Phone3D({
           try {
             errorData = await confirmResponse.json();
           } catch (e) {
-            console.error("[Phone3D] Error parsing error response:", e);
             errorData = { error: "Failed to confirm transaction" };
           }
           
-          console.error("[Phone3D] Confirmation failed:", errorData);
           toast.dismiss(purchaseToast);
           toast.error(errorData.error || "Failed to confirm token purchase");
           
@@ -667,7 +638,6 @@ export default function Phone3D({
           if (errorData.error?.includes("extract transaction details") || 
               errorData.error?.includes("Could not extract") ||
               errorData.error?.includes("Transaction format is invalid")) {
-            console.log("[Phone3D] Transaction verification issue detected");
             toast.error("Transaction confirmed on blockchain, but metadata could not be read. Please contact support with your transaction ID.");
             
             // Still consider the purchase successful for the user
@@ -705,7 +675,6 @@ export default function Phone3D({
           
           // Check if the connected wallet is Phantom and use direct method for token transaction
           if ("solana" in window && window.solana?.isPhantom) {
-            console.log("[Phone3D] Detected Phantom wallet, using direct signAndSendTransaction for token transaction...");
             const phantomProvider = window.solana;
             
             // Use Phantom's signAndSendTransaction directly
@@ -716,16 +685,12 @@ export default function Phone3D({
             });
             
             tokenTxSignature = phantomTokenSignature;
-            console.log(`[Phone3D] Token transaction sent via Phantom direct method with signature: ${tokenTxSignature}`);
           } else {
             // Fallback to wallet adapter's sendTransaction for non-Phantom wallets
-            console.log("[Phone3D] Using wallet adapter sendTransaction for token transaction...");
             tokenTxSignature = await robustConnection.sendTransaction(tokenTransaction, {
               publicKey,
               sendTransaction
             });
-            
-            console.log(`[Phone3D] Token transaction sent via wallet adapter with signature: ${tokenTxSignature}`);
           }
           
           // Wait for token transaction confirmation
@@ -734,16 +699,21 @@ export default function Phone3D({
             blockhash: tokenTransaction.recentBlockhash!,
             lastValidBlockHeight: latestTokenBlockhash.lastValidBlockHeight,
           }, 'confirmed');
-          
-          console.log("[Phone3D] Token transaction confirmed");
         }
 
         // Purchase successful
-        console.log("[Phone3D] Purchase fully completed!");
         toast.dismiss(purchaseToast);
         toast.success("Purchase successful! You received your tokens.");
         setTransactionId(signature);
         setIsPurchaseComplete(true);
+
+        // Add Google Ads conversion tracking here
+        if (window.gtag) {
+          window.gtag('event', 'conversion', {
+            'send_to': 'AW-17015428475/_bPzCPmVqMcaEPuqy7E_',
+            'transaction_id': signature // Use the transaction signature as ID
+          });
+        }
 
         // Update localStorage with new token count
         try {
@@ -751,23 +721,20 @@ export default function Phone3D({
           const newTotal = currentTokens + finalTokenAmount;
           localStorage.setItem('userTokens', newTotal.toString());
         } catch (storageError) {
-          console.error("Failed to update token count in localStorage:", storageError);
+          // Failed to update localStorage
         }
         
         // Execute callback to update tokens in the user interface
         if (onPurchaseComplete) {
-          console.log("[Phone3D] Calling onPurchaseComplete to update token count");
           await onPurchaseComplete(true);
         }
       } catch (confirmError) {
-        console.error("[Phone3D] Error in confirmation process:", confirmError);
         toast.dismiss(purchaseToast);
         toast.error("Payment processed, but there was an issue delivering tokens. Please contact support.");
         throw confirmError;
       }
 
     } catch (error) {
-      console.error("[Phone3D] Error purchasing tokens:", error);
       // Make sure loading toast is dismissed if it's still showing
       toast.dismiss(purchaseToast);
       

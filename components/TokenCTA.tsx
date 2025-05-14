@@ -17,6 +17,21 @@ import { PresaleData } from "@/hooks/usePresaleData";
 import toast from "react-hot-toast"; // Import toast notifications
 import { robustConnection } from "../utils/connectionConfig"; // Import robustConnection
 
+// Substitua a declaração atual pelo código abaixo (linha ~22-39):
+
+// Removida a interface GTagParams para evitar conflito
+declare global {
+  interface Window {
+    gtag: (command: string, action: string, params: any) => void; // Usando "any" para corresponder à declaração em Phone3D.tsx
+    solana?: {
+      isPhantom: boolean;
+      isConnected: boolean;
+      connect: () => Promise<void>;
+      signAndSendTransaction: (transaction: Transaction, options?: Record<string, unknown>) => Promise<{signature: string}>;
+    };
+    dataLayer: unknown[];
+  }
+}
 // Interface para o status de whitelist
 interface WhitelistStatus {
   verified: boolean;
@@ -597,465 +612,416 @@ export default function TokenCTA({
     }
   };
 
-  // Function to handle token purchase - UPDATED
   const handlePurchase = useCallback(async () => {
-    if (!connected || !publicKey) {
-      toast.error("Wallet not connected");
-      return;
+  if (!connected || !publicKey) {
+    toast.error("Wallet not connected");
+    return;
+  }
+
+  if (!token) {
+    toast.error("Authentication token missing");
+    return;
+  }
+
+  // Use the effective token amount for validation and purchase
+  const finalTokenAmount =
+    inputMode === "token" ? tokenAmount : calculatedTokenAmount;
+
+  if (finalTokenAmount <= 0) {
+    toast.error("Please enter a valid amount");
+    return;
+  }
+  if (finalTokenAmount < 1000) {
+    toast.error("Minimum purchase is 1,000 $SHARK");
+    return;
+  }
+  if (finalTokenAmount > 1000000) {
+    toast.error("Maximum purchase is 1,000,000 $SHARK");
+    return;
+  }
+
+  if (!isWhitelisted) {
+    toast.error("You need to be whitelisted to participate");
+    return;
+  }
+
+  setIsProcessing(true);
+  const purchaseToast = toast.loading("Preparing transaction...");
+
+  try {
+    // Step 1: Request transaction from backend
+    const purchaseResponse = await fetch("/api/presale/purchase", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        phaseId: activePhaseId,
+        paymentCurrency: paymentCurrency,
+        paymentAmount: paymentAmount, // Send the calculated or entered payment amount
+        paymentTxId: "pending",
+        amount: finalTokenAmount, // Send the final token amount
+      }),
+    });
+
+    if (!purchaseResponse.ok) {
+      const errorData = await purchaseResponse.json();
+      toast.dismiss(purchaseToast);
+      toast.error(errorData.error || "Failed to purchase tokens");
+      throw new Error(errorData.error || "Failed to purchase tokens");
     }
 
-    if (!token) {
-      toast.error("Authentication token missing");
-      return;
+    // Parse response with transaction data
+    const purchaseData = await purchaseResponse.json();
+    const { serializedTransaction: base64Transaction, lastValidBlockHeight } =
+      purchaseData;
+
+    if (!base64Transaction) {
+      toast.dismiss(purchaseToast);
+      toast.error("No transaction received from server");
+      throw new Error("No transaction received from server");
     }
 
-    // Use the effective token amount for validation and purchase
-    const finalTokenAmount =
-      inputMode === "token" ? tokenAmount : calculatedTokenAmount;
+    // Step 2: Deserialize transaction
+    const transactionBuffer = Buffer.from(base64Transaction, "base64");
+    const transaction = Transaction.from(transactionBuffer);
 
-    if (finalTokenAmount <= 0) {
-      toast.error("Please enter a valid amount");
-      return;
-    }
-    if (finalTokenAmount < 1000) {
-      toast.error("Minimum purchase is 1,000 $SHARK");
-      return;
-    }
-    if (finalTokenAmount > 1000000) {
-      toast.error("Maximum purchase is 1,000,000 $SHARK");
-      return;
-    }
-
-    if (!isWhitelisted) {
-      toast.error("You need to be whitelisted to participate");
-      return;
-    }
-
-    setIsProcessing(true);
-    const purchaseToast = toast.loading("Preparing transaction...");
-
+    // Step 3: Get latest blockhash using robustConnection
     try {
-      // Step 1: Request transaction from backend
-      console.log(
-        `[TokenCTA] Requesting transaction from backend for ${finalTokenAmount} tokens with ${paymentCurrency} (Payment Amount: ${paymentAmount})`
+      const latestBlockhash = await robustConnection.getLatestBlockhash(
+        "confirmed"
+      );
+      transaction.recentBlockhash = latestBlockhash.blockhash;
+      transaction.feePayer = publicKey;
+    } catch (error) {
+      toast.dismiss(purchaseToast);
+      toast.error("Failed to get latest blockhash. Please try again.");
+      throw new Error("Failed to get latest blockhash. Please try again.");
+    }
+
+    // Step 4: Send transaction via robustConnection or directly via Phantom
+    let signature;
+    try {
+      toast.loading("Please sign the payment transaction...", {
+        id: purchaseToast,
+      });
+
+      // Check if the connected wallet is Phantom and use direct method
+      if ("solana" in window && window.solana?.isPhantom) {
+        const phantomProvider = window.solana;
+
+        // Ensure the Phantom provider is connected
+        if (!phantomProvider.isConnected) {
+          await phantomProvider.connect();
+        }
+
+        // Use Phantom's signAndSendTransaction directly
+        const { signature: phantomSignature } =
+          await phantomProvider.signAndSendTransaction(transaction, {
+            skipPreflight: false, // Verify transaction before sending
+            preflightCommitment: "confirmed", // Confirmation level
+            maxRetries: 3, // Retry attempts
+          });
+        signature = phantomSignature;
+      } else {
+        // Fallback to wallet adapter's sendTransaction for non-Phantom wallets
+        signature = await robustConnection.sendTransaction(transaction, {
+          publicKey,
+          sendTransaction,
+        });
+      }
+
+      toast.loading("Processing payment transaction...", {
+        id: purchaseToast,
+      });
+    } catch (error) {
+      toast.dismiss(purchaseToast);
+
+      // Provide clear error messages based on the error type
+      if (error instanceof Error) {
+        if (error.message.includes("Transaction simulation failed")) {
+          if (paymentCurrency === "SOL") {
+            toast.error("Insufficient SOL balance for this purchase");
+          } else {
+            toast.error(
+              `Insufficient ${paymentCurrency} balance for this purchase`
+            );
+          }
+        } else if (error.message.includes("User rejected")) {
+          toast.error("Transaction was rejected by user");
+        } else {
+          toast.error(error.message || "Failed to send transaction");
+        }
+      } else {
+        toast.error("Failed to send transaction");
+      }
+      throw error; // Rethrow to halt execution
+    }
+
+    // Step 5: Wait for transaction confirmation
+    try {
+      const confirmation = await robustConnection.confirmTransaction(
+        {
+          signature,
+          blockhash: transaction.recentBlockhash!,
+          lastValidBlockHeight: lastValidBlockHeight,
+        },
+        "confirmed"
       );
 
-      const purchaseResponse = await fetch("/api/presale/purchase", {
+      if (confirmation?.value?.err) {
+        toast.dismiss(purchaseToast);
+        toast.error(
+          `Transaction failed on blockchain: ${JSON.stringify(
+            confirmation.value.err
+          )}`
+        );
+        throw new Error(
+          `Transaction failed on blockchain: ${JSON.stringify(
+            confirmation.value.err
+          )}`
+        );
+      }
+
+      toast.loading("Payment confirmed! Processing tokens...", {
+        id: purchaseToast,
+      });
+    } catch (error) {
+      toast.dismiss(purchaseToast);
+      toast.error(
+        "Transaction confirmation failed. Please check your wallet for details."
+      );
+      throw error;
+    }
+
+    try {
+      // Armazenar o token para evitar problemas de sincronização
+      const authToken = token;
+
+      const confirmResponse = await fetch("/api/presale/confirm-purchase", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${authToken}`,
         },
         body: JSON.stringify({
+          txId: signature,
+          transactionSignature: signature,
           phaseId: activePhaseId,
+          token: authToken,
+          tokenAmount: finalTokenAmount, // Use final token amount
+          paymentAmount: paymentAmount, // Use calculated/entered payment amount
           paymentCurrency: paymentCurrency,
-          paymentAmount: paymentAmount, // Send the calculated or entered payment amount
-          paymentTxId: "pending",
-          amount: finalTokenAmount, // Send the final token amount
         }),
       });
 
-      if (!purchaseResponse.ok) {
-        const errorData = await purchaseResponse.json();
+      if (!confirmResponse.ok) {
+        let errorData;
+        try {
+          errorData = await confirmResponse.json();
+        } catch (_) {
+          errorData = { error: "Failed to confirm transaction" };
+        }
+
         toast.dismiss(purchaseToast);
-        toast.error(errorData.error || "Failed to purchase tokens");
-        throw new Error(errorData.error || "Failed to purchase tokens");
-      }
+        toast.error(errorData.error || "Failed to confirm token purchase");
 
-      // Parse response with transaction data
-      const purchaseData = await purchaseResponse.json();
-      const { serializedTransaction: base64Transaction, lastValidBlockHeight } =
-        purchaseData;
+        // Verificar se o erro está relacionado à extração de detalhes da transação
+        if (
+          errorData.error?.includes("extract transaction details") ||
+          errorData.error?.includes("Could not extract") ||
+          errorData.error?.includes("Transaction format is invalid")
+        ) {
+          toast.error(
+            "Transaction confirmed on blockchain, but metadata could not be read. Please contact support with your transaction ID."
+          );
 
-      if (!base64Transaction) {
-        toast.dismiss(purchaseToast);
-        toast.error("No transaction received from server");
-        throw new Error("No transaction received from server");
-      }
+          // Ainda assim, considerar a compra como bem-sucedida para o usuário
+          // já que o pagamento foi enviado, mas o sistema não conseguiu ler os detalhes
+          setTransactionId(signature);
+          setIsPurchaseComplete(true);
 
-      // Step 2: Deserialize transaction
-      console.log("[TokenCTA] Deserializing transaction...");
-      const transactionBuffer = Buffer.from(base64Transaction, "base64");
-      const transaction = Transaction.from(transactionBuffer);
+          // Notificar o usuário sobre o que aconteceu
+          setTimeout(() => {
+            toast.success(
+              "Your payment was sent successfully! Save your transaction ID and contact support to confirm token delivery."
+            );
+          }, 1000);
 
-      // Step 3: Get latest blockhash using robustConnection
-      try {
-        console.log(
-          "[TokenCTA] Getting latest blockhash using robustConnection..."
+          return; // Sair do fluxo de erro
+        }
+
+        throw new Error(
+          errorData.error || "Failed to confirm token purchase"
         );
-        const latestBlockhash = await robustConnection.getLatestBlockhash(
-          "confirmed"
-        );
-        transaction.recentBlockhash = latestBlockhash.blockhash;
-        transaction.feePayer = publicKey;
-      } catch (error) {
-        console.error("[TokenCTA] Error getting blockhash:", error);
-        toast.dismiss(purchaseToast);
-        toast.error("Failed to get latest blockhash. Please try again.");
-        throw new Error("Failed to get latest blockhash. Please try again.");
       }
 
-      // Step 4: Send transaction via robustConnection or directly via Phantom
-      let signature;
-      try {
-        toast.loading("Please sign the payment transaction...", {
+      const confirmData = await confirmResponse.json();
+
+      // Check if we received a token transaction to sign
+      if (
+        confirmData.tokenTransaction &&
+        confirmData.tokenTransaction.serializedTransaction
+      ) {
+        toast.loading("Please sign the token receipt transaction...", {
           id: purchaseToast,
         });
-        console.log("[TokenCTA] Preparing to send transaction...");
 
-        // Check if the connected wallet is Phantom and use direct method
+        // Process the token transaction (LSHARK tokens being sent to user)
+        const tokenTxBuffer = Buffer.from(
+          confirmData.tokenTransaction.serializedTransaction,
+          "base64"
+        );
+        const tokenTransaction = Transaction.from(tokenTxBuffer);
+
+        // Update the blockhash
+        const latestTokenBlockhash =
+          await robustConnection.getLatestBlockhash("confirmed");
+        tokenTransaction.recentBlockhash = latestTokenBlockhash.blockhash;
+        tokenTransaction.feePayer = publicKey;
+
+        let tokenTxSignature;
+
+        // Check if the connected wallet is Phantom and use direct method for token transaction
         if ("solana" in window && window.solana?.isPhantom) {
-          console.log(
-            "[TokenCTA] Detected Phantom wallet, using direct signAndSendTransaction..."
-          );
           const phantomProvider = window.solana;
 
-          // Ensure the Phantom provider is connected
-          if (!phantomProvider.isConnected) {
-            await phantomProvider.connect();
-          }
-
           // Use Phantom's signAndSendTransaction directly
-          const { signature: phantomSignature } =
-            await phantomProvider.signAndSendTransaction(transaction, {
-              skipPreflight: false, // Verify transaction before sending
-              preflightCommitment: "confirmed", // Confirmation level
-              maxRetries: 3, // Retry attempts
+          const { signature: phantomTokenSignature } =
+            await phantomProvider.signAndSendTransaction(tokenTransaction, {
+              skipPreflight: false,
+              preflightCommitment: "confirmed",
+              maxRetries: 3,
             });
-          signature = phantomSignature;
-          console.log(
-            `[TokenCTA] Transaction sent via Phantom direct method with signature: ${signature}`
-          );
+
+          tokenTxSignature = phantomTokenSignature;
         } else {
-          // Fallback to wallet adapter's sendTransaction for non-Phantom wallets
-          console.log(
-            "[TokenCTA] Using wallet adapter sendTransaction for non-Phantom wallet..."
-          );
-          signature = await robustConnection.sendTransaction(transaction, {
-            publicKey,
-            sendTransaction,
-          });
-          console.log(
-            `[TokenCTA] Transaction sent via wallet adapter with signature: ${signature}`
-          );
-        }
-
-        toast.loading("Processing payment transaction...", {
-          id: purchaseToast,
-        });
-      } catch (error) {
-        console.error("[TokenCTA] Error sending transaction:", error);
-
-        toast.dismiss(purchaseToast);
-
-        // Provide clear error messages based on the error type
-        if (error instanceof Error) {
-          if (error.message.includes("Transaction simulation failed")) {
-            if (paymentCurrency === "SOL") {
-              toast.error("Insufficient SOL balance for this purchase");
-            } else {
-              toast.error(
-                `Insufficient ${paymentCurrency} balance for this purchase`
-              );
+          // Fallback to wallet adapter's sendTransaction
+          tokenTxSignature = await robustConnection.sendTransaction(
+            tokenTransaction,
+            {
+              publicKey,
+              sendTransaction,
             }
-          } else if (error.message.includes("User rejected")) {
-            toast.error("Transaction was rejected by user");
-          } else {
-            toast.error(error.message || "Failed to send transaction");
-          }
-        } else {
-          toast.error("Failed to send transaction");
+          );
         }
-        throw error; // Rethrow to halt execution
-      }
 
-      // Step 5: Wait for transaction confirmation
-      try {
-        console.log("[TokenCTA] Waiting for transaction confirmation...");
-        const confirmation = await robustConnection.confirmTransaction(
+        // Wait for token transaction confirmation
+        await robustConnection.confirmTransaction(
           {
-            signature,
-            blockhash: transaction.recentBlockhash!,
-            lastValidBlockHeight: lastValidBlockHeight,
+            signature: tokenTxSignature,
+            blockhash: tokenTransaction.recentBlockhash!,
+            lastValidBlockHeight: latestTokenBlockhash.lastValidBlockHeight,
           },
           "confirmed"
         );
-
-        if (confirmation?.value?.err) {
-          toast.dismiss(purchaseToast);
-          toast.error(
-            `Transaction failed on blockchain: ${JSON.stringify(
-              confirmation.value.err
-            )}`
-          );
-          throw new Error(
-            `Transaction failed on blockchain: ${JSON.stringify(
-              confirmation.value.err
-            )}`
-          );
-        }
-
-        toast.loading("Payment confirmed! Processing tokens...", {
-          id: purchaseToast,
-        });
-      } catch (error) {
-        console.error("[TokenCTA] Transaction confirmation error:", error);
-        toast.dismiss(purchaseToast);
-        toast.error(
-          "Transaction confirmation failed. Please check your wallet for details."
-        );
-        throw error;
       }
 
-      try {
-        console.log("[TokenCTA] Confirming transaction with backend...");
+      // Purchase successful
+      toast.dismiss(purchaseToast);
+      toast.success("Purchase successful! You received your tokens.");
+      setTransactionId(signature);
+      setIsPurchaseComplete(true);
 
-        // Armazenar o token para evitar problemas de sincronização
-        const authToken = token;
-
-        const confirmResponse = await fetch("/api/presale/confirm-purchase", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${authToken}`,
-          },
-          body: JSON.stringify({
-            txId: signature,
-            transactionSignature: signature,
-            phaseId: activePhaseId,
-            token: authToken,
-            tokenAmount: finalTokenAmount, // Use final token amount
-            paymentAmount: paymentAmount, // Use calculated/entered payment amount
-            paymentCurrency: paymentCurrency,
-          }),
+      // Add Google Ads conversion tracking here
+      if (window.gtag) {
+        window.gtag('event', 'conversion', {
+          'send_to': 'AW-17015428475/_bPzCPmVqMcaEPuqy7E_',
+          'transaction_id': signature // Use the transaction signature as ID
         });
+      }
 
-        if (!confirmResponse.ok) {
-          let errorData;
-          try {
-            errorData = await confirmResponse.json();
-          } catch (e) {
-            console.error("[TokenCTA] Error parsing error response:", e);
-            errorData = { error: "Failed to confirm transaction" };
-          }
+      // Update local phase data to reflect purchase
+      setPhases((prevPhases) => {
+        const updatedPhases = [...prevPhases];
+        const activePhaseIndex = updatedPhases.findIndex(
+          (p) => p.status === "active"
+        );
 
-          console.error("[TokenCTA] Confirmation failed:", errorData);
-          toast.dismiss(purchaseToast);
-          toast.error(errorData.error || "Failed to confirm token purchase");
+        if (activePhaseIndex !== -1) {
+          updatedPhases[activePhaseIndex].soldTokens += finalTokenAmount; // Use final token amount
 
-          // Verificar se o erro está relacionado à extração de detalhes da transação
+          // Check if phase is completed
           if (
-            errorData.error?.includes("extract transaction details") ||
-            errorData.error?.includes("Could not extract") ||
-            errorData.error?.includes("Transaction format is invalid")
+            updatedPhases[activePhaseIndex].soldTokens >=
+            updatedPhases[activePhaseIndex].totalTokens
           ) {
-            console.log("[TokenCTA] Transaction verification issue detected");
-            toast.error(
-              "Transaction confirmed on blockchain, but metadata could not be read. Please contact support with your transaction ID."
-            );
+            updatedPhases[activePhaseIndex].soldTokens =
+              updatedPhases[activePhaseIndex].totalTokens;
+            updatedPhases[activePhaseIndex].status = "completed";
 
-            // Ainda assim, considerar a compra como bem-sucedida para o usuário
-            // já que o pagamento foi enviado, mas o sistema não conseguiu ler os detalhes
-            setTransactionId(signature);
-            setIsPurchaseComplete(true);
-
-            // Notificar o usuário sobre o que aconteceu
-            setTimeout(() => {
-              toast.success(
-                "Your payment was sent successfully! Save your transaction ID and contact support to confirm token delivery."
-              );
-            }, 1000);
-
-            return; // Sair do fluxo de erro
-          }
-
-          throw new Error(
-            errorData.error || "Failed to confirm token purchase"
-          );
-        }
-
-        // Resto do código permanece o mesmo...
-        const confirmData = await confirmResponse.json();
-
-        // Check if we received a token transaction to sign
-        if (
-          confirmData.tokenTransaction &&
-          confirmData.tokenTransaction.serializedTransaction
-        ) {
-          toast.loading("Please sign the token receipt transaction...", {
-            id: purchaseToast,
-          });
-
-          // Process the token transaction (LSHARK tokens being sent to user)
-          const tokenTxBuffer = Buffer.from(
-            confirmData.tokenTransaction.serializedTransaction,
-            "base64"
-          );
-          const tokenTransaction = Transaction.from(tokenTxBuffer);
-
-          // Update the blockhash
-          const latestTokenBlockhash =
-            await robustConnection.getLatestBlockhash("confirmed");
-          tokenTransaction.recentBlockhash = latestTokenBlockhash.blockhash;
-          tokenTransaction.feePayer = publicKey;
-
-          let tokenTxSignature;
-
-          // Check if the connected wallet is Phantom and use direct method for token transaction
-          if ("solana" in window && window.solana?.isPhantom) {
-            console.log(
-              "[TokenCTA] Detected Phantom wallet, using direct signAndSendTransaction for token transaction..."
-            );
-            const phantomProvider = window.solana;
-
-            // Use Phantom's signAndSendTransaction directly
-            const { signature: phantomTokenSignature } =
-              await phantomProvider.signAndSendTransaction(tokenTransaction, {
-                skipPreflight: false,
-                preflightCommitment: "confirmed",
-                maxRetries: 3,
-              });
-
-            tokenTxSignature = phantomTokenSignature;
-            console.log(
-              `[TokenCTA] Token transaction sent via Phantom direct method with signature: ${tokenTxSignature}`
-            );
-          } else {
-            // Fallback to wallet adapter's sendTransaction
-            tokenTxSignature = await robustConnection.sendTransaction(
-              tokenTransaction,
-              {
-                publicKey,
-                sendTransaction,
-              }
-            );
-
-            console.log(
-              `[TokenCTA] Token transaction sent via wallet adapter with signature: ${tokenTxSignature}`
-            );
-          }
-
-          // Wait for token transaction confirmation
-          await robustConnection.confirmTransaction(
-            {
-              signature: tokenTxSignature,
-              blockhash: tokenTransaction.recentBlockhash!,
-              lastValidBlockHeight: latestTokenBlockhash.lastValidBlockHeight,
-            },
-            "confirmed"
-          );
-
-          console.log("[TokenCTA] Token transaction confirmed");
-        }
-
-        // Purchase successful
-        console.log("[TokenCTA] Purchase fully completed!");
-        toast.dismiss(purchaseToast);
-        toast.success("Purchase successful! You received your tokens.");
-        setTransactionId(signature);
-        setIsPurchaseComplete(true);
-
-        // Update local phase data to reflect purchase
-        setPhases((prevPhases) => {
-          const updatedPhases = [...prevPhases];
-          const activePhaseIndex = updatedPhases.findIndex(
-            (p) => p.status === "active"
-          );
-
-          if (activePhaseIndex !== -1) {
-            updatedPhases[activePhaseIndex].soldTokens += finalTokenAmount; // Use final token amount
-
-            // Check if phase is completed
-            if (
-              updatedPhases[activePhaseIndex].soldTokens >=
-              updatedPhases[activePhaseIndex].totalTokens
-            ) {
-              updatedPhases[activePhaseIndex].soldTokens =
-                updatedPhases[activePhaseIndex].totalTokens;
-              updatedPhases[activePhaseIndex].status = "completed";
-
-              // Activate next phase if available
-              if (activePhaseIndex < updatedPhases.length - 1) {
-                updatedPhases[activePhaseIndex + 1].status = "active";
-              }
+            // Activate next phase if available
+            if (activePhaseIndex < updatedPhases.length - 1) {
+              updatedPhases[activePhaseIndex + 1].status = "active";
             }
           }
-
-          return updatedPhases;
-        });
-
-        // Update local storage with new token count
-        try {
-          const currentTokens = Number(
-            localStorage.getItem("userTokens") || "0"
-          );
-          const newTotal = currentTokens + finalTokenAmount; // Use final token amount
-          localStorage.setItem("userTokens", newTotal.toString());
-        } catch (storageError) {
-          console.error(
-            "Failed to update local storage token count:",
-            storageError
-          );
         }
 
-        // Execute callback to update tokens in the user interface
-        if (onPurchaseComplete) {
-          console.log(
-            "[TokenCTA] Calling onPurchaseComplete to update token count"
-          );
-          await onPurchaseComplete(true);
-        }
-      } catch (confirmError) {
-        console.error(
-          "[TokenCTA] Error in confirmation process:",
-          confirmError
+        return updatedPhases;
+      });
+
+      // Update local storage with new token count
+      try {
+        const currentTokens = Number(
+          localStorage.getItem("userTokens") || "0"
         );
-        toast.dismiss(purchaseToast);
-        toast.error(
-          "Payment processed, but there was an issue delivering tokens. Please contact support."
-        );
-        throw confirmError;
+        const newTotal = currentTokens + finalTokenAmount; // Use final token amount
+        localStorage.setItem("userTokens", newTotal.toString());
+      } catch (_) {
+        // Failed to update local storage token count
       }
-    } catch (error) {
-      console.error("[TokenCTA] Error purchasing tokens:", error);
-      // Make sure loading toast is dismissed if it's still showing
+
+      // Execute callback to update tokens in the user interface
+      if (onPurchaseComplete) {
+        await onPurchaseComplete(true);
+      }
+    } catch (confirmError) {
       toast.dismiss(purchaseToast);
-
-      // FIX: Improved error handling with better message formatting
-      if (error instanceof Error) {
-        let errorMessage = error.message;
-
-        // Check for blockchain error object
-        if (errorMessage.includes("[object Object]")) {
-          errorMessage =
-            "Transaction failed on blockchain. Please check your balance and try again.";
-        }
-
-        // Display meaningful error message without checking isToast (which doesn't exist)
-        toast.error(errorMessage);
-      } else {
-        toast.error(
-          "An unexpected error occurred during purchase. Please try again later."
-        );
-      }
-    } finally {
-      setIsProcessing(false);
+      toast.error(
+        "Payment processed, but there was an issue delivering tokens. Please contact support."
+      );
+      throw confirmError;
     }
-  }, [
-    connected,
-    publicKey,
-    token,
-    tokenAmount,
-    currencyAmount, // Add currencyAmount dependency
-    inputMode, // Add inputMode dependency
-    calculatedTokenAmount, // Add calculatedTokenAmount dependency
-    paymentCurrency,
-    paymentAmount,
-    activePhaseId,
-    isWhitelisted,
-    onPurchaseComplete,
-    sendTransaction,
-  ]);
+  } catch (error) {
+    // Make sure loading toast is dismissed if it's still showing
+    toast.dismiss(purchaseToast);
+
+    // FIX: Improved error handling with better message formatting
+    if (error instanceof Error) {
+      let errorMessage = error.message;
+
+      // Check for blockchain error object
+      if (errorMessage.includes("[object Object]")) {
+        errorMessage =
+          "Transaction failed on blockchain. Please check your balance and try again.";
+      }
+
+      // Display meaningful error message without checking isToast (which doesn't exist)
+      toast.error(errorMessage);
+    } else {
+      toast.error(
+        "An unexpected error occurred during purchase. Please try again later."
+      );
+    }
+  } finally {
+    setIsProcessing(false);
+  }
+}, [
+  connected,
+  publicKey,
+  token,
+  tokenAmount,
+  currencyAmount, // Add currencyAmount dependency
+  inputMode, // Add inputMode dependency
+  calculatedTokenAmount, // Add calculatedTokenAmount dependency
+  paymentCurrency,
+  paymentAmount,
+  activePhaseId,
+  isWhitelisted,
+  onPurchaseComplete,
+  sendTransaction,
+]);
 
   const handleSliderChange = (
     event: React.ChangeEvent<HTMLInputElement>
