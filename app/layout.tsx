@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import SharkBackground from "../components/SharkBackground";
 import ClientProviders from "../components/client-providers";
 import { Toaster } from 'react-hot-toast';
-import { GoogleAnalytics } from "@next/third-parties/google";
-import Script from "next/script";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -85,7 +84,21 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Hotjar Script */}
+        {/* Google Ads tag (gtag.js) */}
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=AW-17015428475"
+          strategy="afterInteractive"
+        />
+        <Script id="google-ads" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'AW-17015428475');
+          `}
+        </Script>
+
+        {/* Hotjar */}
         <Script id="hotjar-script" strategy="afterInteractive">
           {`
             (function(h,o,t,j,a,r){
@@ -107,8 +120,6 @@ export default function RootLayout({
             {children}
           </div>
         </ClientProviders>
-        {/* Google Analytics / Ads Script */}
-        <GoogleAnalytics gaId="AW-17015428475" />
       </body>
     </html>
   );
