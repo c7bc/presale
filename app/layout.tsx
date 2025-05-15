@@ -1,10 +1,16 @@
+
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
-import Script from "next/script";
 import "./globals.css";
 import SharkBackground from "../components/SharkBackground";
 import ClientProviders from "../components/client-providers";
 import { Toaster } from 'react-hot-toast';
+import dynamic from "next/dynamic";
+
+// Import Analytics with no SSR
+const Analytics = dynamic(() => import("../components/Analytics"), {
+  ssr: false
+});
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -83,36 +89,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        {/* Google Ads tag (gtag.js) */}
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=AW-17015428475"
-          strategy="beforeInteractive"
-        />
-        <Script id="google-ads" strategy="beforeInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'AW-17015428475');
-          `}
-        </Script>
-
-        {/* Hotjar */}
-        <Script id="hotjar-script" strategy="afterInteractive">
-          {`
-            (function(h,o,t,j,a,r){
-              h.hj=h.hj||function(){(h.hj.q=h.hj.q||[]).push(arguments)};
-              h._hjSettings={hjid:6401030,hjsv:6};
-              a=o.getElementsByTagName('head')[0];
-              r=o.createElement('script');r.async=1;
-              r.src=t+h._hjSettings.hjid+j+h._hjSettings.hjsv;
-              a.appendChild(r);
-            })(window,document,'https://static.hotjar.com/c/hotjar-','.js?sv=');
-          `}
-        </Script>
-      </head>
       <body className={`${poppins.variable} antialiased relative min-h-screen`}>
+        {/* Analytics with no SSR */}
+        <Analytics />
+        
         <ClientProviders>
           <SharkBackground />
           <div className="relative z-10">
