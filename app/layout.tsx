@@ -83,13 +83,20 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
+      <body className={`${poppins.variable} antialiased relative min-h-screen`}>
         {/* Google Ads tag (gtag.js) */}
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=AW-17015428475"
-          strategy="beforeInteractive"
+          strategy="afterInteractive"
+          onError={(e) => console.error("Google Ads script failed to load", e)}
+          onLoad={() => console.log("Google Ads script loaded successfully")}
         />
-        <Script id="google-ads" strategy="beforeInteractive">
+        <Script 
+          id="google-ads" 
+          strategy="afterInteractive"
+          onError={(e) => console.error("Google Ads config script failed", e)}
+          onLoad={() => console.log("Google Ads config script loaded")}
+        >
           {`
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
@@ -99,7 +106,12 @@ export default function RootLayout({
         </Script>
 
         {/* Hotjar */}
-        <Script id="hotjar-script" strategy="afterInteractive">
+        <Script 
+          id="hotjar-script" 
+          strategy="afterInteractive"
+          onError={(e) => console.error("Hotjar script failed to load", e)}
+          onLoad={() => console.log("Hotjar script loaded successfully")}
+        >
           {`
             (function(h,o,t,j,a,r){
               h.hj=h.hj||function(){(h.hj.q=h.hj.q||[]).push(arguments)};
@@ -111,8 +123,7 @@ export default function RootLayout({
             })(window,document,'https://static.hotjar.com/c/hotjar-','.js?sv=');
           `}
         </Script>
-      </head>
-      <body className={`${poppins.variable} antialiased relative min-h-screen`}>
+        
         <ClientProviders>
           <SharkBackground />
           <div className="relative z-10">
