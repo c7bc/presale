@@ -4,6 +4,7 @@ import Script from "next/script";
 import "./globals.css";
 import SharkBackground from "../components/SharkBackground";
 import ClientProviders from "../components/client-providers";
+import { DisableConsole } from "./lib/disableConsole"; 
 import { Toaster } from 'react-hot-toast';
 
 const poppins = Poppins({
@@ -105,10 +106,29 @@ export default function RootLayout({
           })(window,document,'https://static.hotjar.com/c/hotjar-','.js?sv=');
         `}
       </Script>
+      {/* Twitter Pixel */}
+      <Script id="twitter-pixel" strategy="afterInteractive">
+        {`
+          !function(e,t,n,s,u,a){
+            e.twq||(s=e.twq=function(){
+              s.exe?s.exe.apply(s,arguments):s.queue.push(arguments);
+            },s.version='1.1',
+            s.queue=[],
+            u=t.createElement(n),
+            u.async=!0,
+            u.src='//static.ads-twitter.com/uwt.js',
+            a=t.getElementsByTagName(n)[0],
+            a.parentNode.insertBefore(u,a))
+          }(window,document,'script');
+          twq('init', 'pqtzz');
+          twq('track', 'PageView');
+        `}
+      </Script>
       <body
         className={`${poppins.variable} antialiased relative min-h-screen`}
       >
         <ClientProviders>
+          <DisableConsole />
           <SharkBackground />
           <div className="relative z-10">
             <Toaster position="bottom-center" />

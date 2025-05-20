@@ -913,6 +913,13 @@ export default function TokenCTA({
           transaction_id: signature, // Use the transaction signature as ID
         });
 
+        window.twq("event", "tw-pqtzz-pse1i", {
+          // Additional parameters for better tracking
+          value: paymentAmount,
+          currency: paymentCurrency,
+          num_items: effectiveTokenAmount,
+        });
+
         // Update local phase data to reflect purchase
         setPhases((prevPhases) => {
           const updatedPhases = [...prevPhases];

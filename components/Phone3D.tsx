@@ -791,6 +791,13 @@ export default function Phone3D({
           transaction_id: signature, // Use the transaction signature as ID
         });
 
+        window.twq("event", "tw-pqtzz-pse1i", {
+          // You can add additional parameters if needed
+          value: investAmount,
+          currency: selectedCurrency,
+          num_items: tokensToPurchase,
+        });
+
         // Update localStorage with new token count
         try {
           const currentTokens = Number(

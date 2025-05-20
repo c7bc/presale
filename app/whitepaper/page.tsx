@@ -469,6 +469,29 @@ export default function Whitepaper() {
                     <p className="text-[#26DDFF]">$0.050</p>
                   </div>
                 </div>
+
+                <div className="mt-6 bg-[rgba(16,38,68,0.4)] backdrop-blur-lg p-5 rounded-xl border border-white/5 hover:border-[#26DDFF]/30 transition-all duration-300">
+                  <p className="text-white text-lg font-semibold mb-2">
+                    Post-Presale Listings
+                  </p>
+                  <p className="text-white/80 mb-3">
+                    Following the successful conclusion of the presale, $SHARK will be listed on:
+                  </p>
+                  <ul className="space-y-2">
+                    <li className="flex items-start">
+                      <span className="text-[#26DDFF] mr-2 mt-1">•</span>
+                      <span className="text-white/80">
+                        <span className="font-medium text-white">CoinGecko & CoinMarketCap</span> - Made possible by establishing the liquidity pool, which is a key requirement for these listings
+                      </span>
+                    </li>
+                    <li className="flex items-start">
+                      <span className="text-[#26DDFF] mr-2 mt-1">•</span>
+                      <span className="text-white/80">
+                        <span className="font-medium text-white">Major DEXs</span> - To ensure trading accessibility and market exposure
+                      </span>
+                    </li>
+                  </ul>
+                </div>
               </div>
             </GlassCard>
 
