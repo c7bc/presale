@@ -28,7 +28,7 @@ import {
   LinkIcon,
 } from "lucide-react";
 import { GlassCard, SectionTitle, FeatureCard, WideFeatureCard, GlassInfoBox } from "@/components/glass-cards";
-import styles from "@/components/PageTransition.module.css";
+import styles from "@/components/PageTransition.module.css";;
 
 export default function Whitepaper() {
   const [mounted, setMounted] = useState(false);
