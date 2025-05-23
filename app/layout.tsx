@@ -84,63 +84,25 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-<<<<<<< HEAD
-      {/* Google tag (gtag.js) */}
-      <Script src="https://www.googletagmanager.com/gtag/js?id=AW-17015428475" strategy="afterInteractive" />
-      <Script id="google-analytics" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', 'AW-17015428475');
-        `}
-      </Script>
-      <Script id="hotjar-script" strategy="afterInteractive">
-        {`
-          (function(h,o,t,j,a,r){
-            h.hj=h.hj||function(){(h.hj.q=h.hj.q||[]).push(arguments)};
-            h._hjSettings={hjid:6401030,hjsv:6};
-            a=o.getElementsByTagName('head')[0];
-            r=o.createElement('script');r.async=1;
-            r.src=t+h._hjSettings.hjid+j+h._hjSettings.hjsv;
-            a.appendChild(r);
-          })(window,document,'https://static.hotjar.com/c/hotjar-','.js?sv=');
-        `}
-      </Script>
-      {/* Twitter Pixel */}
-      <Script id="twitter-pixel" strategy="afterInteractive">
-        {`
-          !function(e,t,n,s,u,a){
-            e.twq||(s=e.twq=function(){
-              s.exe?s.exe.apply(s,arguments):s.queue.push(arguments);
-            },s.version='1.1',
-            s.queue=[],
-            u=t.createElement(n),
-            u.async=!0,
-            u.src='//static.ads-twitter.com/uwt.js',
-            a=t.getElementsByTagName(n)[0],
-            a.parentNode.insertBefore(u,a))
-          }(window,document,'script');
-          twq('init', 'pqtzz');
-          twq('track', 'PageView');
-        `}
-      </Script>
-      <body
-        className={`${poppins.variable} antialiased relative min-h-screen`}
-      >
-=======
       <head>
-        {/* Google Ads tag (gtag.js) */}
+        {/* Google tag (gtag.js) */}
         <Script
-          src="https://www.googletagmanager.com/gtag/js?id=AW-17015428475"
+          src="https://www.googletagmanager.com/gtag/js?id=AW-17102488393"
           strategy="beforeInteractive"
         />
-        <Script id="google-ads" strategy="beforeInteractive">
+        <Script id="google-tag" strategy="beforeInteractive">
           {`
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
-            gtag('config', 'AW-17015428475');
+            gtag('config', 'AW-17102488393');
+          `}
+        </Script>
+        
+        {/* Event snippet for LSHARK PAGEVIEW conversion */}
+        <Script id="google-conversion" strategy="afterInteractive">
+          {`
+            gtag('event', 'conversion', {'send_to': 'AW-17102488393/u80JCJKwqswaEMmGjds_'});
           `}
         </Script>
 
@@ -157,9 +119,27 @@ export default function RootLayout({
             })(window,document,'https://static.hotjar.com/c/hotjar-','.js?sv=');
           `}
         </Script>
+        
+        {/* Twitter Pixel */}
+        <Script id="twitter-pixel" strategy="afterInteractive">
+          {`
+            !function(e,t,n,s,u,a){
+              e.twq||(s=e.twq=function(){
+                s.exe?s.exe.apply(s,arguments):s.queue.push(arguments);
+              },s.version='1.1',
+              s.queue=[],
+              u=t.createElement(n),
+              u.async=!0,
+              u.src='//static.ads-twitter.com/uwt.js',
+              a=t.getElementsByTagName(n)[0],
+              a.parentNode.insertBefore(u,a))
+            }(window,document,'script');
+            twq('init', 'pqtzz');
+            twq('track', 'PageView');
+          `}
+        </Script>
       </head>
       <body className={`${poppins.variable} antialiased relative min-h-screen`}>
->>>>>>> 2757dbc6cbcb057d5376e953da043022751c4019
         <ClientProviders>
           <DisableConsole />
           <SharkBackground />
