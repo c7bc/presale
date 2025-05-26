@@ -132,32 +132,37 @@ export default function Phone3D({
 
   // Trigger direct API calls when wallet connects
   useEffect(() => {
-    console.log('[Phone3D] State check:', {
-      publicKey: !!publicKey,
-      isAuthenticated,
-      token: !!token,
-      initialChecksDone,
-      internalChecksDone
-    });
+  console.log('[Phone3D] State check:', {
+    publicKey: !!publicKey,
+    isAuthenticated,
+    token: !!token,
+    initialChecksDone,
+    internalChecksDone
+  });
 
-    if (publicKey) {
-      setWalletConnected(true);
+  if (publicKey) {
+    setWalletConnected(true);
 
-      // If authenticated and we have a token, but checks aren't done
-      if (isAuthenticated && token && !initialChecksDone && !internalChecksDone) {
-        console.log('[Phone3D] Starting direct API calls...');
-        
-        fetchUserStatusDirectly().then((userData) => {
-          console.log('[Phone3D] Direct user status completed', { userData });
-          // Set internal checks done after API call completes
-          setInternalChecksDone(true);
-        });
-      }    } else {
-      setWalletConnected(false);
-      setInternalChecksDone(false); // Reset when wallet disconnects
-      setMaxLoadingTimeReached(false); // Reset safety mechanism when wallet disconnects
+    // Se autenticado mas ainda não verificado, realizar chamadas diretas da API
+    if (isAuthenticated && token && !internalChecksDone) {
+      console.log('[Phone3D] Starting direct API calls...');
+      
+      fetchUserStatusDirectly().then((userData) => {
+        console.log('[Phone3D] Direct user status completed', { userData });
+        // Definir verificações internas como concluídas após a conclusão da chamada da API
+        setInternalChecksDone(true);
+      }).catch((error) => {
+        console.error('[Phone3D] Direct user status failed', error);
+        // Mesmo em caso de erro, marcar como concluído para evitar loop infinito
+        setInternalChecksDone(true);
+      });
     }
-  }, [publicKey, isAuthenticated, token, initialChecksDone, internalChecksDone, fetchUserStatusDirectly]);
+  } else {
+    setWalletConnected(false);
+    setInternalChecksDone(false); // Reset quando a wallet desconecta
+    setMaxLoadingTimeReached(false); // Reset do mecanismo de segurança quando a wallet desconecta
+  }
+}, [publicKey, isAuthenticated, token, internalChecksDone, fetchUserStatusDirectly]);
 
   // Dynamic border styles based on angle - added to styles
   const getBorderClasses = () => {
@@ -284,16 +289,16 @@ export default function Phone3D({
       setWalletConnected(false);
     }
   }, [publicKey]);  // Verifica se o estado de autenticação está estável e força concluir as verificações após um tempo
-  useEffect(() => {
-    if (isAuthenticated && !internalChecksDone) {
-      console.log('[Phone3D] Setting internal checks timeout...');
-      const timer = setTimeout(() => {
-        console.log('[Phone3D] Internal checks timeout reached, forcing completion');
-        setInternalChecksDone(true);
-      }, 3000); // Reduzido para 3 segundos e simplificado para funcionar independentemente de initialChecksDone
-      return () => clearTimeout(timer);
-    }
-  }, [isAuthenticated, internalChecksDone]);
+ useEffect(() => {
+  if (isAuthenticated && !internalChecksDone) {
+    console.log('[Phone3D] Setting internal checks timeout...');
+    const timer = setTimeout(() => {
+      console.log('[Phone3D] Internal checks timeout reached, forcing completion');
+      setInternalChecksDone(true);
+    }, 2000); // Reduzido para 2 segundos
+    return () => clearTimeout(timer);
+  }
+}, [isAuthenticated, internalChecksDone]);
 
   // Maximum loading time safety mechanism
   useEffect(() => {
@@ -303,7 +308,7 @@ export default function Phone3D({
         console.log('[Phone3D] Maximum loading time reached, forcing all checks done');
         setMaxLoadingTimeReached(true);
         setInternalChecksDone(true);
-      }, 8000); // 8 seconds maximum loading time
+      }, 3000); // 3 seconds maximum loading time
       return () => clearTimeout(maxTimer);
     }
   }, [walletConnected, isAuthenticated, maxLoadingTimeReached]);
@@ -770,37 +775,26 @@ export default function Phone3D({
     } finally {
       setIsProcessing(false);
     }
-  }, [
-    walletConnected,
-    publicKey,
-    token,
-    investAmount,
-    selectedCurrency,
-    presaleData?.currentPhase?.id,
-    sendTransaction,
-    onPurchaseComplete,
-    calculateTokenAmount,
-  ]);  // Função para determinar se deve mostrar o estado de loading
+  }, [walletConnected, publicKey, token, investAmount, calculateTokenAmount, selectedCurrency, presaleData?.currentPhase?.id, sendTransaction, tokensToPurchase, onPurchaseComplete]);  // Função para determinar se deve mostrar o estado de loading
   const shouldShowLoading = useCallback(() => {
-    // Se a carteira está conectada, o usuário está autenticado, mas as verificações iniciais não foram concluídas
-    // E nem o mecanismo interno de backup foi ativado
-    // Adicionada verificação de fallback: se ambas as verificações estão pendentes por muito tempo, não mostra loading
-    const bothChecksPending = !initialChecksDone && !internalChecksDone;
-    const isLoading = walletConnected && isAuthenticated && bothChecksPending && !maxLoadingTimeReached;
-    
-    // Log para debug
-    if (isLoading) {
-      console.log('[Phone3D] Showing loading state:', {
-        walletConnected,
-        isAuthenticated,
-        initialChecksDone,
-        internalChecksDone,
-        maxLoadingTimeReached
-      });
-    }
-    
-    return isLoading;
-  }, [walletConnected, isAuthenticated, initialChecksDone, internalChecksDone, maxLoadingTimeReached]);
+  // Verificação simplificada: se QUALQUER uma das verificações estiver concluída, não mostrar loading
+  const anyCheckCompleted = initialChecksDone || internalChecksDone || maxLoadingTimeReached;
+  const isLoading = walletConnected && isAuthenticated && !anyCheckCompleted;
+  
+  // Log para debug
+  if (isLoading) {
+    console.log('[Phone3D] Showing loading state:', {
+      walletConnected,
+      isAuthenticated,
+      initialChecksDone,
+      internalChecksDone,
+      maxLoadingTimeReached,
+      anyCheckCompleted
+    });
+  }
+  
+  return isLoading;
+}, [walletConnected, isAuthenticated, initialChecksDone, internalChecksDone, maxLoadingTimeReached]);
 
   return (
     <div

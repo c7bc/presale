@@ -96,15 +96,15 @@ export default function TokenCTA({
     }
   }, [token, isAuthenticated]);  // Verifica se o estado de autenticação está estável e força concluir as verificações após um tempo
   useEffect(() => {
-    if (isAuthenticated && !internalChecksDone) {
-      console.log("[TokenCTA] Setting internal checks timeout...");
-      const timer = setTimeout(() => {
-        console.log("[TokenCTA] Forcing internal checks done after timeout");
-        setInternalChecksDone(true);
-      }, 3000); // Reduzido para 3 segundos e simplificado para funcionar independentemente de initialChecksDone
-      return () => clearTimeout(timer);
-    }
-  }, [isAuthenticated, internalChecksDone]);
+  if (isAuthenticated && !internalChecksDone) {
+    console.log("[TokenCTA] Setting internal checks timeout...");
+    const timer = setTimeout(() => {
+      console.log("[TokenCTA] Forcing internal checks done after timeout");
+      setInternalChecksDone(true);
+    }, 2000); // Reduzido para 2 segundos
+    return () => clearTimeout(timer);
+  }
+}, [isAuthenticated, internalChecksDone]);
 
   // Maximum loading time safety mechanism
   useEffect(() => {
@@ -114,44 +114,49 @@ export default function TokenCTA({
         console.log('[TokenCTA] Maximum loading time reached, forcing all checks done');
         setMaxLoadingTimeReached(true);
         setInternalChecksDone(true);
-      }, 8000); // 8 seconds maximum loading time
+      }, 3000); // 3 seconds maximum loading time
       return () => clearTimeout(maxTimer);
     }
   }, [connected, isAuthenticated, maxLoadingTimeReached]);
 
   // NEW: Trigger direct API calls when wallet connects
   useEffect(() => {
-    console.log('[TokenCTA] State check:', {
-      publicKey: !!publicKey,
-      isAuthenticated,
-      token: !!token,
-      initialChecksDone,
-      internalChecksDone
-    });
+  console.log('[TokenCTA] State check:', {
+    publicKey: !!publicKey,
+    isAuthenticated,
+    token: !!token,
+    initialChecksDone,
+    internalChecksDone
+  });
 
-    if (publicKey) {
-      setConnected(true);
+  if (publicKey) {
+    setConnected(true);
 
-      // If authenticated but not checked yet, perform direct API calls
-      if (isAuthenticated && token && !initialChecksDone && !internalChecksDone) {
-        console.log(
-          "[TokenCTA] Wallet connected and authenticated, performing direct API calls"
-        );
+    // Se autenticado mas ainda não verificado, realizar chamadas diretas da API
+    if (isAuthenticated && token && !internalChecksDone) {
+      console.log(
+        "[TokenCTA] Wallet connected and authenticated, performing direct API calls"
+      );
 
-        // Execute user status check
-        fetchUserStatusDirectly().then((userData) => {
-          console.log("[TokenCTA] Direct user status API call completed", {
-            userData,
-          });
-          // Set internal checks done after API call completes
-          setInternalChecksDone(true);
+      // Executar verificação de status do usuário
+      fetchUserStatusDirectly().then((userData) => {
+        console.log("[TokenCTA] Direct user status API call completed", {
+          userData,
         });
-      }    } else {
-      setConnected(false);
-      setInternalChecksDone(false); // Reset when wallet disconnects
-      setMaxLoadingTimeReached(false); // Reset safety mechanism when wallet disconnects
+        // Definir verificações internas como concluídas após a conclusão da chamada da API
+        setInternalChecksDone(true);
+      }).catch((error) => {
+        console.error("[TokenCTA] Direct user status failed", error);
+        // Mesmo em caso de erro, marcar como concluído para evitar loop infinito
+        setInternalChecksDone(true);
+      });
     }
-  }, [publicKey, isAuthenticated, token, initialChecksDone, internalChecksDone, fetchUserStatusDirectly]);
+  } else {
+    setConnected(false);
+    setInternalChecksDone(false); // Reset quando a wallet desconecta
+    setMaxLoadingTimeReached(false); // Reset do mecanismo de segurança quando a wallet desconecta
+  }
+}, [publicKey, isAuthenticated, token, internalChecksDone, fetchUserStatusDirectly]);
 
   // Pricing data - use data from presaleData prop
   const [tokenPrices, setTokenPrices] = useState({
@@ -989,24 +994,24 @@ export default function TokenCTA({
     return "w-full";
   };  // Função para determinar se deve mostrar o estado de loading
   const shouldShowLoading = useCallback(() => {
-    // Se conectado, autenticado, mas as verificações não foram concluídas
-    // Adicionada verificação de fallback: se ambas as verificações estão pendentes, mostra loading
-    const bothChecksPending = !initialChecksDone && !internalChecksDone;
-    const isLoading = connected && isAuthenticated && bothChecksPending && !maxLoadingTimeReached;
-    
-    // Log para debug
-    if (isLoading) {
-      console.log('[TokenCTA] Showing loading state:', {
-        connected,
-        isAuthenticated,
-        initialChecksDone,
-        internalChecksDone,
-        maxLoadingTimeReached
-      });
-    }
-    
-    return isLoading;
-  }, [connected, isAuthenticated, initialChecksDone, internalChecksDone, maxLoadingTimeReached]);
+  // Verificação simplificada: se QUALQUER uma das verificações estiver concluída, não mostrar loading
+  const anyCheckCompleted = initialChecksDone || internalChecksDone || maxLoadingTimeReached;
+  const isLoading = connected && isAuthenticated && !anyCheckCompleted;
+  
+  // Log para debug
+  if (isLoading) {
+    console.log('[TokenCTA] Showing loading state:', {
+      connected,
+      isAuthenticated,
+      initialChecksDone,
+      internalChecksDone,
+      maxLoadingTimeReached,
+      anyCheckCompleted
+    });
+  }
+  
+  return isLoading;
+}, [connected, isAuthenticated, initialChecksDone, internalChecksDone, maxLoadingTimeReached]);
 
   const renderPurchaseInterface = () => {
     if (!connected) {
