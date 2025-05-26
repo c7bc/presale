@@ -46,9 +46,11 @@ export default function TokenCTA({
 
   // NEW: Local state for user tokens
   const [userTokensLocal, setUserTokensLocal] = useState<number>(0);
-
   // Mecanismo de backup para evitar loading infinito
   const [internalChecksDone, setInternalChecksDone] = useState(false);
+  
+  // Safety mechanism: maximum loading time
+  const [maxLoadingTimeReached, setMaxLoadingTimeReached] = useState(false);
 
   // NEW: Fetch user status directly
   const fetchUserStatusDirectly = useCallback(async () => {
@@ -92,19 +94,30 @@ export default function TokenCTA({
       console.error("[TokenCTA] Direct user status fetch error:", error);
       return null;
     }
-  }, [token, isAuthenticated]);
-
-  // Verifica se o estado de autenticação está estável e força concluir as verificações após um tempo
+  }, [token, isAuthenticated]);  // Verifica se o estado de autenticação está estável e força concluir as verificações após um tempo
   useEffect(() => {
-    if (isAuthenticated && !initialChecksDone && !internalChecksDone) {
+    if (isAuthenticated && !internalChecksDone) {
       console.log("[TokenCTA] Setting internal checks timeout...");
       const timer = setTimeout(() => {
         console.log("[TokenCTA] Forcing internal checks done after timeout");
         setInternalChecksDone(true);
-      }, 5000); // Aumentado para 5 segundos
+      }, 3000); // Reduzido para 3 segundos e simplificado para funcionar independentemente de initialChecksDone
       return () => clearTimeout(timer);
     }
-  }, [isAuthenticated, initialChecksDone, internalChecksDone]);
+  }, [isAuthenticated, internalChecksDone]);
+
+  // Maximum loading time safety mechanism
+  useEffect(() => {
+    if (connected && isAuthenticated && !maxLoadingTimeReached) {
+      console.log('[TokenCTA] Starting maximum loading safety timer...');
+      const maxTimer = setTimeout(() => {
+        console.log('[TokenCTA] Maximum loading time reached, forcing all checks done');
+        setMaxLoadingTimeReached(true);
+        setInternalChecksDone(true);
+      }, 8000); // 8 seconds maximum loading time
+      return () => clearTimeout(maxTimer);
+    }
+  }, [connected, isAuthenticated, maxLoadingTimeReached]);
 
   // NEW: Trigger direct API calls when wallet connects
   useEffect(() => {
@@ -133,10 +146,10 @@ export default function TokenCTA({
           // Set internal checks done after API call completes
           setInternalChecksDone(true);
         });
-      }
-    } else {
+      }    } else {
       setConnected(false);
       setInternalChecksDone(false); // Reset when wallet disconnects
+      setMaxLoadingTimeReached(false); // Reset safety mechanism when wallet disconnects
     }
   }, [publicKey, isAuthenticated, token, initialChecksDone, internalChecksDone, fetchUserStatusDirectly]);
 
@@ -974,13 +987,26 @@ export default function TokenCTA({
     if (percentage <= 80) return "w-[80%]";
     if (percentage <= 90) return "w-[90%]";
     return "w-full";
-  };
-
-  // Função para determinar se deve mostrar o estado de loading
+  };  // Função para determinar se deve mostrar o estado de loading
   const shouldShowLoading = useCallback(() => {
     // Se conectado, autenticado, mas as verificações não foram concluídas
-    return connected && isAuthenticated && !initialChecksDone && !internalChecksDone;
-  }, [connected, isAuthenticated, initialChecksDone, internalChecksDone]);
+    // Adicionada verificação de fallback: se ambas as verificações estão pendentes, mostra loading
+    const bothChecksPending = !initialChecksDone && !internalChecksDone;
+    const isLoading = connected && isAuthenticated && bothChecksPending && !maxLoadingTimeReached;
+    
+    // Log para debug
+    if (isLoading) {
+      console.log('[TokenCTA] Showing loading state:', {
+        connected,
+        isAuthenticated,
+        initialChecksDone,
+        internalChecksDone,
+        maxLoadingTimeReached
+      });
+    }
+    
+    return isLoading;
+  }, [connected, isAuthenticated, initialChecksDone, internalChecksDone, maxLoadingTimeReached]);
 
   const renderPurchaseInterface = () => {
     if (!connected) {
