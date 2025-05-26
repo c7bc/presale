@@ -291,13 +291,6 @@ export function useAuth() {
         await fetchUserData(newToken);
         console.log("Authentication successful for wallet", currentWalletAddress);
 
-        // Check if this is the first successful authentication for this wallet in this session/flow
-        if (previousAuthenticatedWallet !== currentWalletAddress) {
-          console.log("First authentication for this wallet session, reloading page.");
-          // Add a very small delay to allow state updates potentially finish before reload
-          setTimeout(() => window.location.reload(), 100);
-        }
-
         return newToken;
       } catch (error) {
         console.error("Authentication error:", error);

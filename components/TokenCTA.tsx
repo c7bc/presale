@@ -16,18 +16,11 @@ import { useAuth } from "../hooks/useAuth";
 import { PresaleData } from "@/hooks/usePresaleData";
 import toast from "react-hot-toast"; // Import toast notifications
 import { robustConnection } from "../utils/connectionConfig"; // Import robustConnection
-interface WhitelistStatus {
-  verified: boolean;
-  message: string;
-}
 
 interface TokenCTAProps {
   presaleData: PresaleData;
   isAuthenticated?: boolean;
   userTokens?: number;
-  whitelistStatus: WhitelistStatus | null;
-  isLoadingWhitelist?: boolean;
-  checkWhitelistStatus?: () => Promise<WhitelistStatus | null>;
   onPurchaseComplete?: (forceRefresh?: boolean) => Promise<void>;
   initialChecksDone?: boolean; // Nova propriedade para corrigir loading infinito
 }
@@ -35,9 +28,6 @@ interface TokenCTAProps {
 export default function TokenCTA({
   presaleData,
   isAuthenticated = false,
-  whitelistStatus,
-  isLoadingWhitelist = false,
-  checkWhitelistStatus,
   onPurchaseComplete,
   initialChecksDone = false, // Valor padrão para a nova propriedade
 }: TokenCTAProps) {
@@ -54,58 +44,11 @@ export default function TokenCTA({
   const [isPurchaseComplete, setIsPurchaseComplete] = useState(false);
   const [transactionId, setTransactionId] = useState("");
 
-  // NEW: Local state for whitelist status to avoid waiting for parent props
-  const [localWhitelistStatus, setLocalWhitelistStatus] =
-    useState<WhitelistStatus | null>(whitelistStatus);
-  const [isVerifyingLocally, setIsVerifyingLocally] = useState(false);
+  // NEW: Local state for user tokens
   const [userTokensLocal, setUserTokensLocal] = useState<number>(0);
-
-  // Status da whitelist - prioriza estado local, depois props
-  const isWhitelisted =
-    isAuthenticated &&
-    (localWhitelistStatus?.verified === true ||
-      whitelistStatus?.verified === true);
-  const [isVerifying, setIsVerifying] = useState(false);
 
   // Mecanismo de backup para evitar loading infinito
   const [internalChecksDone, setInternalChecksDone] = useState(false);
-
-  // NEW: Direct API call functions for whitelist and user status
-  const verifyWhitelistDirectly = useCallback(async () => {
-    if (!token || !isAuthenticated) {
-      console.log(
-        "[TokenCTA] No token or not authenticated, can't verify whitelist"
-      );
-      return null;
-    }
-
-    setIsVerifyingLocally(true);
-    console.log("[TokenCTA] Directly verifying whitelist status");
-
-    try {
-      const response = await fetch("/api/presale/whitelist-verification", {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`Whitelist verification failed: ${response.status}`);
-      }
-
-      const data = await response.json();
-      console.log("[TokenCTA] Direct whitelist verification result:", data);
-      setLocalWhitelistStatus(data);
-      return data;
-    } catch (error) {
-      console.error("[TokenCTA] Direct whitelist verification error:", error);
-      return null;
-    } finally {
-      setIsVerifyingLocally(false);
-    }
-  }, [token, isAuthenticated]);
 
   // NEW: Fetch user status directly
   const fetchUserStatusDirectly = useCallback(async () => {
@@ -153,62 +96,49 @@ export default function TokenCTA({
 
   // Verifica se o estado de autenticação está estável e força concluir as verificações após um tempo
   useEffect(() => {
-    if (isAuthenticated && !internalChecksDone) {
+    if (isAuthenticated && !initialChecksDone && !internalChecksDone) {
+      console.log("[TokenCTA] Setting internal checks timeout...");
       const timer = setTimeout(() => {
         console.log("[TokenCTA] Forcing internal checks done after timeout");
         setInternalChecksDone(true);
-      }, 3500);
+      }, 5000); // Aumentado para 5 segundos
       return () => clearTimeout(timer);
     }
-  }, [isAuthenticated, internalChecksDone]);
+  }, [isAuthenticated, initialChecksDone, internalChecksDone]);
 
   // NEW: Trigger direct API calls when wallet connects
   useEffect(() => {
+    console.log('[TokenCTA] State check:', {
+      publicKey: !!publicKey,
+      isAuthenticated,
+      token: !!token,
+      initialChecksDone,
+      internalChecksDone
+    });
+
     if (publicKey) {
       setConnected(true);
 
       // If authenticated but not checked yet, perform direct API calls
-      if (isAuthenticated && token && !localWhitelistStatus) {
+      if (isAuthenticated && token && !initialChecksDone && !internalChecksDone) {
         console.log(
           "[TokenCTA] Wallet connected and authenticated, performing direct API calls"
         );
 
-        // Execute both checks in parallel
-        Promise.all([
-          verifyWhitelistDirectly(),
-          fetchUserStatusDirectly(),
-        ]).then(([whitelistData, userData]) => {
-          console.log("[TokenCTA] All direct API calls completed", {
-            whitelistData,
+        // Execute user status check
+        fetchUserStatusDirectly().then((userData) => {
+          console.log("[TokenCTA] Direct user status API call completed", {
             userData,
           });
-          // Force set internal checks done to exit loading state
+          // Set internal checks done after API call completes
           setInternalChecksDone(true);
         });
       }
     } else {
       setConnected(false);
-      setLocalWhitelistStatus(null); // Reset local whitelist status when wallet disconnects
+      setInternalChecksDone(false); // Reset when wallet disconnects
     }
-  }, [
-    publicKey,
-    isAuthenticated,
-    token,
-    verifyWhitelistDirectly,
-    fetchUserStatusDirectly,
-    localWhitelistStatus,
-  ]);
-
-  // Update local whitelist status when prop changes
-  useEffect(() => {
-    if (
-      whitelistStatus &&
-      (!localWhitelistStatus ||
-        whitelistStatus.verified !== localWhitelistStatus.verified)
-    ) {
-      setLocalWhitelistStatus(whitelistStatus);
-    }
-  }, [whitelistStatus, localWhitelistStatus]);
+  }, [publicKey, isAuthenticated, token, initialChecksDone, internalChecksDone, fetchUserStatusDirectly]);
 
   // Pricing data - use data from presaleData prop
   const [tokenPrices, setTokenPrices] = useState({
@@ -289,13 +219,13 @@ export default function TokenCTA({
     }
   });
 
-  // NEW: Reset purchase state when authentication or whitelist status changes
+  // NEW: Reset purchase state when authentication changes
   useEffect(() => {
-    // Reset purchase state when authentication or whitelist status changes
-    if (!isAuthenticated || !isWhitelisted) {
+    // Reset purchase state when authentication status changes
+    if (!isAuthenticated) {
       setIsPurchaseComplete(false);
     }
-  }, [isAuthenticated, isWhitelisted]);
+  }, [isAuthenticated]);
 
   // Helper function to calculate Expected Price At Launch based on token price
   function calculatePotentialROI(tokenPrice: number): string {
@@ -573,28 +503,6 @@ export default function TokenCTA({
     }
   };
 
-  // Função para verificar novamente o status da whitelist
-  const handleVerifyWhitelist = async () => {
-    if (!checkWhitelistStatus) {
-      console.error("checkWhitelistStatus function not provided");
-      toast.error("Verification function not available");
-      return;
-    }
-
-    setIsVerifying(true);
-    const verifyToast = toast.loading("Checking whitelist status...");
-
-    try {
-      await checkWhitelistStatus();
-      toast.success("Verification status updated", { id: verifyToast });
-    } catch (error) {
-      console.error("Error checking whitelist status:", error);
-      toast.error("Failed to check verification status", { id: verifyToast });
-    } finally {
-      setIsVerifying(false);
-    }
-  };
-
   const handlePurchase = useCallback(async () => {
     if (!connected || !publicKey) {
       toast.error("Wallet not connected");
@@ -623,10 +531,7 @@ export default function TokenCTA({
       return;
     }
 
-    if (!isWhitelisted) {
-      toast.error("You need to be whitelisted to participate");
-      return;
-    }
+    // Whitelist check removed
 
     setIsProcessing(true);
     const purchaseToast = toast.loading("Preparing transaction...");
@@ -722,22 +627,19 @@ export default function TokenCTA({
         toast.dismiss(purchaseToast);
 
         // Provide clear error messages based on the error type
-        if (error instanceof Error) {
-          if (error.message.includes("Transaction simulation failed")) {
-            if (paymentCurrency === "SOL") {
-              toast.error("Insufficient SOL balance for this purchase");
-            } else {
-              toast.error(
-                `Insufficient ${paymentCurrency} balance for this purchase`
-              );
-            }
-          } else if (error.message.includes("User rejected")) {
-            toast.error("Transaction was rejected by user");
+        const err = error as Error;
+        if (err.message?.includes("Transaction simulation failed")) {
+          if (paymentCurrency === "SOL") {
+            toast.error("Insufficient SOL balance for this purchase");
           } else {
-            toast.error(error.message || "Failed to send transaction");
+            toast.error(
+              `Insufficient ${paymentCurrency} balance for this purchase`
+            );
           }
+        } else if (err.message?.includes("User rejected")) {
+          toast.error("Transaction was rejected by user");
         } else {
-          toast.error("Failed to send transaction");
+          toast.error(err.message || "Failed to send transaction");
         }
         throw error; // Rethrow to halt execution
       }
@@ -907,12 +809,13 @@ export default function TokenCTA({
         setTransactionId(signature);
         setIsPurchaseComplete(true);
 
-        // Add Google Ads conversion tracking here
+        // @ts-ignore
         window.gtag("event", "conversion", {
           send_to: "AW-17102488393/-JiPCI-wqswaEMmGjds_",
           transaction_id: signature, // Use the transaction signature as ID
         });
 
+        // @ts-ignore
         window.twq("event", "tw-pqtzz-pse1i", {
           // Additional parameters for better tracking
           value: paymentAmount,
@@ -976,8 +879,9 @@ export default function TokenCTA({
       toast.dismiss(purchaseToast);
 
       // FIX: Improved error handling with better message formatting
-      if (error instanceof Error) {
-        let errorMessage = error.message;
+      const err = error as Error;
+      if (err.message) {
+        let errorMessage = err.message;
 
         // Check for blockchain error object
         if (errorMessage.includes("[object Object]")) {
@@ -985,7 +889,7 @@ export default function TokenCTA({
             "Transaction failed on blockchain. Please check your balance and try again.";
         }
 
-        // Display meaningful error message without checking isToast (which doesn't exist)
+        // Display meaningful error message
         toast.error(errorMessage);
       } else {
         toast.error(
@@ -1006,7 +910,7 @@ export default function TokenCTA({
     paymentCurrency,
     paymentAmount,
     activePhaseId,
-    isWhitelisted,
+    // isWhitelisted removed
     onPurchaseComplete,
     sendTransaction,
   ]);
@@ -1072,6 +976,12 @@ export default function TokenCTA({
     return "w-full";
   };
 
+  // Função para determinar se deve mostrar o estado de loading
+  const shouldShowLoading = useCallback(() => {
+    // Se conectado, autenticado, mas as verificações não foram concluídas
+    return connected && isAuthenticated && !initialChecksDone && !internalChecksDone;
+  }, [connected, isAuthenticated, initialChecksDone, internalChecksDone]);
+
   const renderPurchaseInterface = () => {
     if (!connected) {
       return (
@@ -1093,8 +1003,8 @@ export default function TokenCTA({
       );
     }
 
-    // NOVO: Estado de carregamento inicial quando o usuário está autenticado mas as verificações iniciais não foram concluídas
-    if (connected && isAuthenticated && !initialChecksDone) {
+    // Loading state for initial checks
+    if (shouldShowLoading()) {
       return (
         <div className="flex flex-col justify-center items-center h-[400px] md:h-[500px]">
           <div className="w-12 md:w-16 h-12 md:h-16 rounded-full bg-blue-500/20 flex items-center justify-center mb-4">
@@ -1116,74 +1026,9 @@ export default function TokenCTA({
       );
     }
 
-    if (isAuthenticated && !isWhitelisted) {
-      return (
-        <div className="space-y-5 md:space-y-6 py-8">
-          <div className="flex items-center justify-center mb-2 md:mb-4">
-            <div className="w-12 md:w-16 h-12 md:h-16 rounded-full bg-[rgba(255,193,7,0.2)] flex items-center justify-center">
-              <AlertCircle className="h-6 md:h-8 w-6 md:w-8 text-yellow-400" />
-            </div>
-          </div>
+    // Whitelist UI removed
 
-          <h4 className="text-lg md:text-xl font-bold text-white text-center">
-            Whitelist Required
-          </h4>
-
-          <div className="bg-[rgba(255,193,7,0.1)] border border-yellow-500/30 rounded-lg p-4 text-white/90 text-sm sm:text-base">
-            <p className="mb-3">
-              For Exclusive purposes, our first phases are reserved for members
-              of our Discord server community.
-            </p>
-            <p className="mb-3">
-              To purchase tokens, you need to verify your wallet through a
-              simple process:
-            </p>
-            <ol className="list-decimal list-inside space-y-2 mb-3">
-              <li>Join our Discord server</li>
-              <li>Go to the verification channel</li>
-              <li>Click the verification button</li>
-              <li>Fill the form with your wallet address and confirm</li>
-            </ol>
-            <p className="text-xs text-white/70 italic">
-              The process is anonymous and your wallet address will not be
-              visible to other users.
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
-            <a
-              href="https://discord.gg/lshark"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 flex items-center justify-center px-4 py-3 rounded-[23.5px] bg-[#5865F2] hover:bg-[#4752C4] text-white text-base font-medium transition-colors"
-            >
-              <ExternalLink className="w-4 h-4 mr-2" />
-              Join Discord
-            </a>
-
-            <button
-              onClick={handleVerifyWhitelist}
-              disabled={isVerifying || isLoadingWhitelist}
-              className="flex-1 flex items-center justify-center px-4 py-3 rounded-[23.5px] bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] text-white text-base font-medium disabled:opacity-70"
-            >
-              {isVerifying || isLoadingWhitelist ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Verifying...
-                </>
-              ) : (
-                <>
-                  <RefreshCw className="w-4 h-4 mr-2" />
-                  Verify Again
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      );
-    }
-
-    if (isWhitelisted && isPurchaseComplete) {
+    if (isAuthenticated && isPurchaseComplete) {
       // Use effectiveTokenAmount for display after purchase
       const purchasedTokenAmount =
         inputMode === "token" ? tokenAmount : calculatedTokenAmount;
@@ -1265,7 +1110,7 @@ export default function TokenCTA({
       );
     }
 
-    if (isWhitelisted) {
+    if (isAuthenticated) { // Changed from isWhitelisted to isAuthenticated
       return (
         <div className="space-y-4 md:space-y-6">
           {/* Input Mode Toggle */}
@@ -1635,7 +1480,6 @@ export default function TokenCTA({
                           (sum, phase) => sum + phase.totalTokens,
                           50_000_000
                         )
-
                         .toLocaleString()}{" "}
                       $SHARK
                     </p>

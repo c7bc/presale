@@ -8,12 +8,6 @@ interface HeroProps {
   presaleData: PresaleData;
   isAuthenticated?: boolean;
   userTokens?: number;
-  whitelistStatus?: {
-    verified: boolean;
-    message: string;
-  } | null;
-  isLoadingWhitelist?: boolean;
-  checkWhitelistStatus?: () => Promise<any>;
   initialChecksDone?: boolean; // Nova propriedade adicionada
   onPurchaseComplete?: (forceRefresh?: boolean) => Promise<void>; // Propriedade adicional
 }
@@ -22,9 +16,6 @@ export default function Hero({
   presaleData,
   isAuthenticated = false,
   userTokens = 0,
-  whitelistStatus = null,
-  isLoadingWhitelist = false,
-  checkWhitelistStatus,
   initialChecksDone = false, // Valor padrão para a nova propriedade
   onPurchaseComplete
 }: HeroProps) {
@@ -35,9 +26,6 @@ export default function Hero({
     }
   };
 
-  // Verificamos se o usuário está na whitelist (se autenticado e verificado)
-  const isWhitelisted = isAuthenticated && whitelistStatus?.verified === true;
-  
   return (
     <section className="relative w-full min-h-[calc(100vh-80px)] py-2 md:py-16">
       
@@ -116,9 +104,6 @@ export default function Hero({
                 presaleData={presaleData} 
                 isAuthenticated={isAuthenticated}
                 userTokens={userTokens}
-                whitelistStatus={whitelistStatus}
-                isLoadingWhitelist={isLoadingWhitelist}
-                checkWhitelistStatus={checkWhitelistStatus}
                 initialChecksDone={initialChecksDone}
                 onPurchaseComplete={onPurchaseComplete}
               />

@@ -48,12 +48,18 @@ export async function POST(request) {
         });
 
         if (!purchaseResponse.ok) {
-            let errorMessage = 'Failed to purchase tokens';
+            let errorMessage = 'Failed to purchase tokens'; // Default message
             try {
                 const errorData = await purchaseResponse.json();
-                errorMessage = errorData.error || errorMessage;
+                // Try to extract a specific error message from .error or .message
+                const backendApiError = errorData.error || errorData.message;
+                if (backendApiError && typeof backendApiError === 'string' && backendApiError.trim() !== '') {
+                    errorMessage = backendApiError.trim();
+                }
+                // If backendApiError is not a non-empty string, errorMessage remains the default.
             } catch (e) {
                 console.error('[API] Error parsing error response:', e);
+                // If parsing fails, errorMessage remains the default.
             }
             
             console.error(`[API] Purchase failed: ${errorMessage}`);
@@ -74,8 +80,13 @@ export async function POST(request) {
         }, { status: 200 });
     } catch (error) {
         console.error("[API] Error purchasing tokens:", error);
+        // Ensure a clean error response for unexpected errors
+        let responseErrorMessage = 'Internal Server Error';
+        if (error && typeof error.message === 'string' && error.message.trim() !== '') {
+            responseErrorMessage = error.message.trim();
+        }
         return NextResponse.json({
-            error: error.message || 'Internal Server Error',
+            error: responseErrorMessage,
         }, { status: 500 });
     }
 }

@@ -19,12 +19,6 @@ interface CurrencyPrices {
   USDC: number;
 }
 
-// Whitelist status interface
-interface WhitelistStatus {
-  verified: boolean;
-  message: string;
-}
-
 // Error with additional properties interface
 interface ExtendedError extends Error {
   message: string;
@@ -35,9 +29,6 @@ interface Phone3DProps {
   presaleData: PresaleData;
   isAuthenticated?: boolean;
   userTokens?: number;
-  whitelistStatus?: WhitelistStatus | null;
-  isLoadingWhitelist?: boolean;
-  checkWhitelistStatus?: () => Promise<WhitelistStatus | null>;
   initialChecksDone?: boolean; // New property added
   onPurchaseComplete?: (forceRefresh?: boolean) => Promise<void>; // Additional property
 }
@@ -45,9 +36,6 @@ interface Phone3DProps {
 export default function Phone3D({
   presaleData,
   isAuthenticated = false,
-  whitelistStatus = null,
-  isLoadingWhitelist = false,
-  checkWhitelistStatus,
   initialChecksDone = false, // Default value for the new property
   onPurchaseComplete,
 }: Phone3DProps) {
@@ -63,16 +51,6 @@ export default function Phone3D({
   const { publicKey, sendTransaction } = useWallet();
   const { token, safeDisconnect } = useAuth();
   const [walletConnected, setWalletConnected] = useState(false);
-
-  // Local whitelist status state - NEW!
-  const [localWhitelistStatus, setLocalWhitelistStatus] =
-    useState<WhitelistStatus | null>(whitelistStatus);
-  const [isVerifyingLocally, setIsVerifyingLocally] = useState(false);
-
-  // Whitelist status - prioritize local state over prop
-  const isWhitelisted =
-    isAuthenticated &&
-    (localWhitelistStatus?.verified || whitelistStatus?.verified);
 
   // Connection state
   const [isWalletActionInProgress, setIsWalletActionInProgress] =
@@ -111,39 +89,8 @@ export default function Phone3D({
   // State to detect if on mobile
   const [isMobile, setIsMobile] = useState(false);
 
-  // State for whitelist verification
-  const [isCheckingVerification, setIsCheckingVerification] = useState(false);
-
-  // Direct whitelist verification - NEW FUNCTION!
-  const verifyWhitelistDirectly = useCallback(async () => {
-    if (!token || !isAuthenticated) {
-      return null;
-    }
-
-    setIsVerifyingLocally(true);
-
-    try {
-      const response = await fetch("/api/presale/whitelist-verification", {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`Whitelist verification failed: ${response.status}`);
-      }
-
-      const data = await response.json();
-      setLocalWhitelistStatus(data);
-      return data;
-    } catch (error) {
-      return null;
-    } finally {
-      setIsVerifyingLocally(false);
-    }
-  }, [token, isAuthenticated]);
+  // Mecanismo de backup para evitar loading infinito
+  const [internalChecksDone, setInternalChecksDone] = useState(false);
 
   // Fetch user status directly - NEW FUNCTION!
   const fetchUserStatusDirectly = useCallback(async () => {
@@ -183,37 +130,32 @@ export default function Phone3D({
 
   // Trigger direct API calls when wallet connects
   useEffect(() => {
+    console.log('[Phone3D] State check:', {
+      publicKey: !!publicKey,
+      isAuthenticated,
+      token: !!token,
+      initialChecksDone,
+      internalChecksDone
+    });
+
     if (publicKey) {
       setWalletConnected(true);
 
-      // If authenticated but not checked yet, perform direct API calls
-      if (isAuthenticated && token && !localWhitelistStatus) {
-        // Execute both checks in parallel
-        Promise.all([verifyWhitelistDirectly(), fetchUserStatusDirectly()]);
+      // If authenticated and we have a token, but checks aren't done
+      if (isAuthenticated && token && !initialChecksDone && !internalChecksDone) {
+        console.log('[Phone3D] Starting direct API calls...');
+        
+        fetchUserStatusDirectly().then((userData) => {
+          console.log('[Phone3D] Direct user status completed', { userData });
+          // Set internal checks done after API call completes
+          setInternalChecksDone(true);
+        });
       }
     } else {
       setWalletConnected(false);
-      setLocalWhitelistStatus(null); // Reset local whitelist status when wallet disconnects
+      setInternalChecksDone(false); // Reset when wallet disconnects
     }
-  }, [
-    publicKey,
-    isAuthenticated,
-    token,
-    verifyWhitelistDirectly,
-    fetchUserStatusDirectly,
-    localWhitelistStatus,
-  ]);
-
-  // Update local whitelist status when prop changes
-  useEffect(() => {
-    if (
-      whitelistStatus &&
-      (!localWhitelistStatus ||
-        whitelistStatus.verified !== localWhitelistStatus.verified)
-    ) {
-      setLocalWhitelistStatus(whitelistStatus);
-    }
-  }, [whitelistStatus, localWhitelistStatus]);
+  }, [publicKey, isAuthenticated, token, initialChecksDone, internalChecksDone, fetchUserStatusDirectly]);
 
   // Dynamic border styles based on angle - added to styles
   const getBorderClasses = () => {
@@ -228,11 +170,6 @@ export default function Phone3D({
           : `${Math.max(2, 10 - Math.abs(angleY) / 5)}px`,
       transform: `rotateY(${angleY}deg) rotateX(${angleX}deg)`,
     };
-  };
-
-  // Function to open Discord link
-  const openDiscordVerification = () => {
-    window.open("https://discord.gg/lshark", "_blank");
   };
 
   // Sets token price and other presale data from presaleData prop
@@ -346,18 +283,17 @@ export default function Phone3D({
     }
   }, [publicKey]);
 
-  // Mecanismo de backup para evitar loading infinito
-  const [internalChecksDone, setInternalChecksDone] = useState(false);
-
   // Verifica se o estado de autenticação está estável e força concluir as verificações após um tempo
   useEffect(() => {
-    if (isAuthenticated && !internalChecksDone) {
+    if (isAuthenticated && !initialChecksDone && !internalChecksDone) {
+      console.log('[Phone3D] Setting internal checks timeout...');
       const timer = setTimeout(() => {
+        console.log('[Phone3D] Internal checks timeout reached, forcing completion');
         setInternalChecksDone(true);
-      }, 3500);
+      }, 5000); // Aumentado para 5 segundos para dar mais tempo para a API
       return () => clearTimeout(timer);
     }
-  }, [isAuthenticated, internalChecksDone]);
+  }, [isAuthenticated, initialChecksDone, internalChecksDone]);
 
   // Toggle wallet connection with enhanced error handling
   const toggleWalletConnection = async () => {
@@ -410,30 +346,8 @@ export default function Phone3D({
     setInvestAmount(1);
   };
 
-  // Trigger verification update
-  const checkVerificationAgain = async () => {
-    if (!checkWhitelistStatus) {
-      toast.error("Verification function not available");
-      return;
-    }
-
-    setIsCheckingVerification(true);
-    const verifyToast = toast.loading("Checking verification status...");
-
-    try {
-      await checkWhitelistStatus();
-      toast.success("Verification status updated", { id: verifyToast });
-    } catch (error) {
-      toast.error("Failed to check verification status", { id: verifyToast });
-    } finally {
-      setTimeout(() => {
-        setIsCheckingVerification(false);
-      }, 3000);
-    }
-  };
-
   // FIXED: Calculate tokens based on investment amount and token price
-  const calculateTokenAmount = (
+  const calculateTokenAmount = useCallback((
     amount: number,
     currency: CurrencyType
   ): number => {
@@ -453,7 +367,7 @@ export default function Phone3D({
 
     // Calculate tokens based on USD amount and token price
     return Math.floor(amountInUSD / tokenPrice);
-  };
+  }, [currencyPrices.SOL, tokenPrice]);
 
   // Calculate tokens based on current investment and currency
   const tokensToPurchase = calculateTokenAmount(investAmount, selectedCurrency);
@@ -503,10 +417,7 @@ export default function Phone3D({
       return;
     }
 
-    if (!isWhitelisted) {
-      toast.error("You need to be whitelisted to participate");
-      return;
-    }
+    // Whitelist check removed
 
     setIsProcessing(true);
     const purchaseToast = toast.loading("Preparing transaction...");
@@ -786,11 +697,13 @@ export default function Phone3D({
         setTransactionId(signature);
         setIsPurchaseComplete(true);
 
+        // @ts-ignore
         window.gtag("event", "conversion", {
           send_to: "AW-17102488393/-JiPCI-wqswaEMmGjds_",
           transaction_id: signature, // Use the transaction signature as ID
         });
 
+        // @ts-ignore
         window.twq("event", "tw-pqtzz-pse1i", {
           // You can add additional parameters if needed
           value: investAmount,
@@ -850,13 +763,18 @@ export default function Phone3D({
     token,
     investAmount,
     selectedCurrency,
-    isWhitelisted,
     presaleData?.currentPhase?.id,
     sendTransaction,
     onPurchaseComplete,
     calculateTokenAmount,
-    tokenPrice,
   ]);
+
+  // Função para determinar se deve mostrar o estado de loading
+  const shouldShowLoading = useCallback(() => {
+    // Se a carteira está conectada, o usuário está autenticado, mas as verificações iniciais não foram concluídas
+    // E nem o mecanismo interno de backup foi ativado
+    return walletConnected && isAuthenticated && !initialChecksDone && !internalChecksDone;
+  }, [walletConnected, isAuthenticated, initialChecksDone, internalChecksDone]);
 
   return (
     <div
@@ -935,8 +853,8 @@ export default function Phone3D({
                 </button>
               </div>
             </div>
-          ) : walletConnected && isAuthenticated && !initialChecksDone ? (
-            // NEW: Loading state for initial checks
+          ) : shouldShowLoading() ? (
+            // Loading state for initial checks
             <div className={styles.phoneContent}>
               <div className="text-center">
                 <div className="w-12 h-12 rounded-full bg-blue-500/20 mx-auto flex items-center justify-center mb-2">
@@ -959,107 +877,8 @@ export default function Phone3D({
                 </div>
               </div>
             </div>
-          ) : isAuthenticated && !isWhitelisted ? (
-            // Not Whitelisted View
-            <div className={styles.phoneContent}>
-              {/* Header */}
-              <div className="w-full flex justify-between items-center">
-                <div className="bg-gradient-to-tr from-[#00C3FD] via-[#0194FE] to-[#0284E2] px-3 py-1 rounded-full">
-                  <p className="text-white text-xs font-bold whitespace-nowrap">
-                    PHASE {currentPhase}
-                  </p>
-                </div>
-                <div
-                  className="bg-red-500/20 px-3 py-1 rounded-full cursor-pointer"
-                  onClick={toggleWalletConnection}
-                >
-                  <p className="text-white text-xs font-bold whitespace-nowrap">
-                    Disconnect
-                  </p>
-                </div>
-              </div>
-
-              {/* Warning icon */}
-              <div className="text-center">
-                <div className="w-12 h-12 rounded-full bg-yellow-500/20 mx-auto flex items-center justify-center mb-2">
-                  <svg
-                    className="w-6 h-6 text-yellow-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                    ></path>
-                  </svg>
-                </div>
-                <h2 className="text-base text-white font-bold mb-1 whitespace-nowrap">
-                  Wallet Not Verified
-                </h2>
-              </div>
-
-              {/* Whitelist Verification */}
-              <div className="w-full bg-[#0a2541]/50 rounded-xl p-3">
-                <p className="text-white/90 text-[10px] mb-2 text-center whitespace-normal px-1">
-                  For Exclusive purposes, our early phases are only available to
-                  members of our Discord server.
-                </p>
-
-                <ol className="text-[9px] text-white/80 space-y-1 list-decimal pl-3 mb-2">
-                  <li className="whitespace-nowrap">Join our Discord server</li>
-                  <li className="whitespace-nowrap">
-                    Go to the verification channel
-                  </li>
-                  <li className="whitespace-nowrap">Click the verify button</li>
-                  <li className="whitespace-nowrap">
-                    Fill out the form with your wallet
-                  </li>
-                  <li className="whitespace-nowrap">Confirm verification</li>
-                </ol>
-
-                <p className="text-white/70 text-[9px] italic mb-2 whitespace-normal px-1">
-                  The process is anonymous and no one will see your wallet.
-                </p>
-              </div>
-
-              {/* Discord button */}
-              <button
-                onClick={openDiscordVerification}
-                className={`w-full py-3 rounded-[12px] bg-indigo-600 text-white text-sm font-bold flex items-center justify-center ${styles.buttonDiscord}`}
-              >
-                <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
-                <span className="whitespace-nowrap">Join Discord</span>
-              </button>
-
-              {/* Verify Again Button */}
-              <button
-                onClick={checkVerificationAgain}
-                disabled={isCheckingVerification || isLoadingWhitelist}
-                className="w-full mt-2 py-2.5 rounded-[12px] bg-gradient-to-tr from-[#00C3FD]/70 via-[#0194FE]/70 to-[#0284E2]/70 text-white text-xs font-bold disabled:opacity-70"
-              >
-                {isCheckingVerification || isLoadingWhitelist ? (
-                  <>
-                    <Loader2 className="w-3 h-3 mr-1 animate-spin inline" />
-                    <span className="whitespace-nowrap">Verifying...</span>
-                  </>
-                ) : (
-                  <span className="whitespace-nowrap">Verify Again</span>
-                )}
-              </button>
-
-              {/* Discord Link */}
-              <div className="w-full text-center">
-                <span className="text-white/60 text-[9px] whitespace-nowrap">
-                  discord.gg/lshark
-                </span>
-              </div>
-            </div>
-          ) : isWhitelisted && isPurchaseComplete ? (
-            // Purchase Complete View (only shows if on whitelist)
+          ) : isAuthenticated && isPurchaseComplete ? (
+            // Purchase Complete View (only shows if authenticated)
             <div className={styles.phoneContent}>
               {/* Header */}
               <div className="w-full flex justify-between items-center">
@@ -1147,8 +966,8 @@ export default function Phone3D({
                 </p>
               </div>
             </div>
-          ) : isWhitelisted ? (
-            // Wallet Connected & Whitelisted View
+          ) : isAuthenticated ? (
+            // Wallet Connected & Authenticated View (Main Purchase View)
             <div className={styles.phoneContent}>
               {/* Header */}
               <div className="w-full flex justify-between items-center">
@@ -1296,7 +1115,7 @@ export default function Phone3D({
               </div>
             </div>
           ) : (
-            // Fallback view (shouldn't get here, but just in case)
+            // Fallback view (e.g. wallet connected but not authenticated yet, or other edge cases)
             <div className={styles.phoneContent}>
               <div className="text-center">
                 <div className="w-12 h-12 rounded-full bg-blue-500/20 mx-auto flex items-center justify-center mb-2">

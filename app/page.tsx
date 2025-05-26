@@ -47,12 +47,6 @@ interface UserPresaleStats {
   presaleNfts: Array<PresaleNFT>;
 }
 
-// Interface para o status de whitelist
-interface WhitelistStatus {
-  verified: boolean;
-  message: string;
-}
-
 // Import wallet providers (without SSR)
 const WalletProvider = dynamic(
   () => import("@/components/wallet-provider").then((mod) => mod.WalletProvider),
@@ -68,11 +62,6 @@ export default function Home() {
   const [userPresaleStats, setUserPresaleStats] = useState<UserPresaleStats | null>(null);
   const [isLoadingUserStats, setIsLoadingUserStats] = useState(false);
   const [userStatsError, setUserStatsError] = useState<string | null>(null);
-  
-  // Estado para o status de whitelist
-  const [whitelistStatus, setWhitelistStatus] = useState<WhitelistStatus | null>(null);
-  const [isLoadingWhitelist, setIsLoadingWhitelist] = useState(false);
-  const [whitelistError, setWhitelistError] = useState<string | null>(null);
   
   // Flag para controlar se a verificação inicial já foi realizada
   const [initialChecksDone, setInitialChecksDone] = useState(false);
@@ -134,51 +123,6 @@ export default function Home() {
     }
   }, [isAuthenticated, token]);
   
-  // Função para verificar o status da whitelist (pode ser chamada novamente quando necessário)
-  const checkWhitelistStatus = useCallback(async () => {
-    if (!isAuthenticated || !token) {
-      console.log("User not authenticated or no token available, skipping whitelist verification");
-      return null;
-    }
-
-    setIsLoadingWhitelist(true);
-    setWhitelistError(null);
-    
-    console.log("Starting whitelist verification...");
-
-    try {
-      const apiUrl = '/api/presale/whitelist-verification';
-      console.log("Fetching whitelist status from:", apiUrl);
-      
-      const response = await fetch(apiUrl, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      console.log("Whitelist verification response status:", response.status);
-      
-      if (!response.ok) {
-        throw new Error(`Failed to verify whitelist status: ${response.status} ${response.statusText}`);
-      }
-      
-      const data = await response.json();
-      console.log("Whitelist verification data received:", data);
-      setWhitelistStatus(data);
-      return data;
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
-      setWhitelistError(errorMessage);
-      console.error("Error verifying whitelist status:", errorMessage);
-      return null;
-    } finally {
-      setIsLoadingWhitelist(false);
-      console.log("Whitelist verification completed");
-    }
-  }, [isAuthenticated, token]);
-  
   // Nova função para atualizar tokens do usuário
   const updateUserTokens = useCallback(async (forceRefresh = false) => {
     // Se não estiver autenticado, não faz sentido buscar
@@ -200,19 +144,14 @@ export default function Home() {
     }
     
     console.log("Performing initial user data checks...");
-    setIsLoadingWhitelist(true);
     setIsLoadingUserStats(true);
     
     try {
-      // Executar ambas as verificações em paralelo para maior eficiência
-      const [whitelistResult, statsResult] = await Promise.allSettled([
-        checkWhitelistStatus(),
-        fetchUserPresaleStats()
-      ]);
+      // Executar a verificação de status do usuário
+      const statsResult = await fetchUserPresaleStats();
       
       console.log("Initial checks completed:", {
-        whitelist: whitelistResult.status === 'fulfilled' ? 'success' : 'failed',
-        stats: statsResult.status === 'fulfilled' ? 'success' : 'failed'
+        stats: statsResult ? 'success' : 'failed'
       });
       
       // Marcar como concluída mesmo se houver erros, para evitar tentativas repetidas
@@ -222,16 +161,14 @@ export default function Home() {
       // Mesmo em caso de erro, marcamos como concluído para evitar loop infinito
       setInitialChecksDone(true);
     } finally {
-      setIsLoadingWhitelist(false);
       setIsLoadingUserStats(false);
     }
-  }, [isAuthenticated, token, initialChecksDone, checkWhitelistStatus, fetchUserPresaleStats]);
+  }, [isAuthenticated, token, initialChecksDone, fetchUserPresaleStats]);
 
   // Limpar o estado quando o usuário desconecta
   useEffect(() => {
     if (!isAuthenticated) {
       setInitialChecksDone(false);
-      setWhitelistStatus(null);
       setUserPresaleStats(null);
     }
   }, [isAuthenticated]);
@@ -260,7 +197,7 @@ export default function Home() {
   useEffect(() => {
     // Se o usuário estiver autenticado e não estiver mais carregando, garantimos que as verificações sejam marcadas como concluídas
     // após um breve período para dar tempo aos processos normais de verificação
-    if (isAuthenticated && !isAuthenticating && !isLoadingWhitelist && !isLoadingUserStats && !initialChecksDone) {
+    if (isAuthenticated && !isAuthenticating && !isLoadingUserStats && !initialChecksDone) {
       const finalSafetyTimer = setTimeout(() => {
         console.log("Final safety timer: forcing initialChecksDone");
         setInitialChecksDone(true);
@@ -268,7 +205,7 @@ export default function Home() {
       
       return () => clearTimeout(finalSafetyTimer);
     }
-  }, [isAuthenticated, isAuthenticating, isLoadingWhitelist, isLoadingUserStats, initialChecksDone]);
+  }, [isAuthenticated, isAuthenticating, isLoadingUserStats, initialChecksDone]);
 
   // Fetch user tokens from localStorage on mount
   useEffect(() => {
@@ -315,9 +252,6 @@ export default function Home() {
             presaleData={presaleData} 
             isAuthenticated={isAuthenticated}
             userTokens={userTokens}
-            whitelistStatus={whitelistStatus} 
-            isLoadingWhitelist={isLoadingWhitelist}
-            checkWhitelistStatus={checkWhitelistStatus}
             initialChecksDone={initialChecksDone}
             onPurchaseComplete={updateUserTokens}
           />
@@ -329,9 +263,6 @@ export default function Home() {
           <TokenCTA 
             isAuthenticated={isAuthenticated}
             presaleData={presaleData} 
-            whitelistStatus={whitelistStatus}
-            isLoadingWhitelist={isLoadingWhitelist}
-            checkWhitelistStatus={checkWhitelistStatus}
             onPurchaseComplete={updateUserTokens}
             initialChecksDone={initialChecksDone}
           />
