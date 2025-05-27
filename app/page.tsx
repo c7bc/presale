@@ -17,6 +17,7 @@ import PageTransition from "@/components/PageTransition"; // Importando o compon
 import dynamic from "next/dynamic";
 import { usePresaleData } from "@/hooks/usePresaleData";
 import { useAuth } from "@/hooks/useAuth";
+import StepGuide from "@/components/StepGuide";
 
 // Define interfaces for purchase data
 interface Purchase {
@@ -260,6 +261,7 @@ export default function Home() {
             isAuthenticated={isAuthenticated} 
           />
           <TokenPresale presaleData={presaleData} />
+          <StepGuide />
           <TokenCTA 
             isAuthenticated={isAuthenticated}
             presaleData={presaleData} 

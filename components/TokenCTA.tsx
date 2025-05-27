@@ -5,8 +5,8 @@ import {
   Check,
   Info,
   Loader2,
-  RefreshCw,
-  ExternalLink,
+
+
   ArrowRightLeft, // Import icon for switching
 } from "lucide-react";
 import BorderedRectangleSVG from "./BorderedRectangleSVG";
@@ -45,13 +45,8 @@ export default function TokenCTA({
   const [transactionId, setTransactionId] = useState("");
 
   // NEW: Local state for user tokens
-  const [userTokensLocal, setUserTokensLocal] = useState<number>(0);
-  // Mecanismo de backup para evitar loading infinito
-  const [internalChecksDone, setInternalChecksDone] = useState(false);
-  
-  // Safety mechanism: maximum loading time
-  const [maxLoadingTimeReached, setMaxLoadingTimeReached] = useState(false);
 
+  
   // NEW: Fetch user status directly
   const fetchUserStatusDirectly = useCallback(async () => {
     if (!token || !isAuthenticated) {
@@ -81,43 +76,21 @@ export default function TokenCTA({
 
       // Store tokens in localStorage and component state
       if (data.totalTokens !== undefined) {
-        setUserTokensLocal(data.totalTokens);
+        // Armazenando diretamente no localStorage, sem estado local
         try {
           localStorage.setItem("userTokens", data.totalTokens.toString());
-        } catch (e) {
-          console.error("Failed to update localStorage with token count", e);
+        } catch {
+          console.error("Failed to update localStorage with token count");
         }
       }
 
       return data;
-    } catch (error) {
-      console.error("[TokenCTA] Direct user status fetch error:", error);
+    } catch {
+      console.error("[TokenCTA] Error fetching user status");
       return null;
     }
-  }, [token, isAuthenticated]);  // Verifica se o estado de autenticação está estável e força concluir as verificações após um tempo
-  useEffect(() => {
-  if (isAuthenticated && !internalChecksDone) {
-    console.log("[TokenCTA] Setting internal checks timeout...");
-    const timer = setTimeout(() => {
-      console.log("[TokenCTA] Forcing internal checks done after timeout");
-      setInternalChecksDone(true);
-    }, 2000); // Reduzido para 2 segundos
-    return () => clearTimeout(timer);
-  }
-}, [isAuthenticated, internalChecksDone]);
-
-  // Maximum loading time safety mechanism
-  useEffect(() => {
-    if (connected && isAuthenticated && !maxLoadingTimeReached) {
-      console.log('[TokenCTA] Starting maximum loading safety timer...');
-      const maxTimer = setTimeout(() => {
-        console.log('[TokenCTA] Maximum loading time reached, forcing all checks done');
-        setMaxLoadingTimeReached(true);
-        setInternalChecksDone(true);
-      }, 3000); // 3 seconds maximum loading time
-      return () => clearTimeout(maxTimer);
-    }
-  }, [connected, isAuthenticated, maxLoadingTimeReached]);
+  }, [token, isAuthenticated]);  
+  // Removido o efeito de timeout desnecessário
 
   // NEW: Trigger direct API calls when wallet connects
   useEffect(() => {
@@ -126,14 +99,13 @@ export default function TokenCTA({
     isAuthenticated,
     token: !!token,
     initialChecksDone,
-    internalChecksDone
   });
 
   if (publicKey) {
     setConnected(true);
 
     // Se autenticado mas ainda não verificado, realizar chamadas diretas da API
-    if (isAuthenticated && token && !internalChecksDone) {
+    if (isAuthenticated && token) {
       console.log(
         "[TokenCTA] Wallet connected and authenticated, performing direct API calls"
       );
@@ -144,19 +116,16 @@ export default function TokenCTA({
           userData,
         });
         // Definir verificações internas como concluídas após a conclusão da chamada da API
-        setInternalChecksDone(true);
       }).catch((error) => {
         console.error("[TokenCTA] Direct user status failed", error);
         // Mesmo em caso de erro, marcar como concluído para evitar loop infinito
-        setInternalChecksDone(true);
       });
     }
   } else {
     setConnected(false);
-    setInternalChecksDone(false); // Reset quando a wallet desconecta
-    setMaxLoadingTimeReached(false); // Reset do mecanismo de segurança quando a wallet desconecta
+    // Reset quando a wallet desconecta
   }
-}, [publicKey, isAuthenticated, token, internalChecksDone, fetchUserStatusDirectly]);
+}, [publicKey, isAuthenticated, token, fetchUserStatusDirectly, initialChecksDone]);
 
   // Pricing data - use data from presaleData prop
   const [tokenPrices, setTokenPrices] = useState({
@@ -827,13 +796,13 @@ export default function TokenCTA({
         setTransactionId(signature);
         setIsPurchaseComplete(true);
 
-        // @ts-ignore
+        // @ts-expect-error // Substituído para melhor prática
         window.gtag("event", "conversion", {
           send_to: "AW-17102488393/-JiPCI-wqswaEMmGjds_",
           transaction_id: signature, // Use the transaction signature as ID
         });
 
-        // @ts-ignore
+        // @ts-expect-error // Substituído para melhor prática
         window.twq("event", "tw-pqtzz-pse1i", {
           // Additional parameters for better tracking
           value: paymentAmount,
@@ -877,8 +846,8 @@ export default function TokenCTA({
           );
           const newTotal = currentTokens + finalTokenAmount; // Use final token amount
           localStorage.setItem("userTokens", newTotal.toString());
-        } catch (_) {
-          // Failed to update local storage token count
+        } catch {
+          console.error("Failed to update localStorage with token count");
         }
 
         // Execute callback to update tokens in the user interface
@@ -992,33 +961,23 @@ export default function TokenCTA({
     if (percentage <= 80) return "w-[80%]";
     if (percentage <= 90) return "w-[90%]";
     return "w-full";
-  };  // Função para determinar se deve mostrar o estado de loading
+  };  // Função para determinar se deve mostrar o estado de loading - SIMPLIFICADA
   const shouldShowLoading = useCallback(() => {
-  // Verificação simplificada: se QUALQUER uma das verificações estiver concluída, não mostrar loading
-  const anyCheckCompleted = initialChecksDone || internalChecksDone || maxLoadingTimeReached;
-  const isLoading = connected && isAuthenticated && !anyCheckCompleted;
-  
-  // Log para debug
-  if (isLoading) {
-    console.log('[TokenCTA] Showing loading state:', {
-      connected,
-      isAuthenticated,
-      initialChecksDone,
-      internalChecksDone,
-      maxLoadingTimeReached,
-      anyCheckCompleted
-    });
-  }
-  
-  return isLoading;
-}, [connected, isAuthenticated, initialChecksDone, internalChecksDone, maxLoadingTimeReached]);
+    // Não mostrar loading se: não conectado, não autenticado, ou já passou tempo suficiente
+    if (!connected || !isAuthenticated) {
+      return false;
+    }
+    
+    // Sempre false - removemos completamente o loading "checking status"
+    return false;
+  }, [connected, isAuthenticated]);
 
   const renderPurchaseInterface = () => {
     if (!connected) {
       return (
         <div className="flex flex-col justify-center items-center h-[400px] md:h-[500px]">
           <div className="w-16 md:w-20 h-16 md:h-20 mb-4 md:mb-6 bg-[rgba(0,77,244,0.2)] rounded-full flex items-center justify-center">
-            <Wallet className="w-8 md:w-10 h-8 md:w-10 text-[#26DDFF]" />
+            <Wallet className="w-8 md:w-8 h-8 md:h-6 text-[#26DDFF]" />
           </div>
           <p className="mb-6 text-white/80 text-center text-sm sm:text-base">
             Connect your wallet to purchase $SHARK tokens
@@ -1067,7 +1026,7 @@ export default function TokenCTA({
         <div className="space-y-4 md:space-y-6">
           <div className="flex items-center justify-center mb-2 md:mb-4">
             <div className="w-12 md:w-16 h-12 md:h-16 rounded-full bg-[rgba(0,255,128,0.2)] flex items-center justify-center">
-              <Check className="h-6 md:h-8 w-6 md:h-8 text-green-400" />
+              <Check className="h-6 md:h-6 w-6 md:w-6 text-green-400" />
             </div>
           </div>
 
@@ -1367,6 +1326,18 @@ export default function TokenCTA({
       </div>
     );
   };
+
+  // Removendo estados e efeitos desnecessários relacionados ao comportamento de "checking status"
+  useEffect(() => {
+    if (initialChecksDone) {
+      // Estado interno removido, apenas verificando initialChecksDone
+    }
+  }, [initialChecksDone]);
+
+  // Garantindo que o estado de conexão seja atualizado corretamente
+  useEffect(() => {
+    setConnected(!!publicKey);
+  }, [publicKey, initialChecksDone]);
 
   return (
     <div
