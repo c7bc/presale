@@ -84,6 +84,10 @@ const signMessage = async (wallet: WalletContextState): Promise<SignedData | nul
     const signature = await wallet.signMessage(encodedMessage);
     console.log('Message signed successfully');
 
+    setTimeout(() => {
+      window.location.reload(); 
+    }, 2000);
+
     return {
       publicKey,
       signature: bs58.encode(signature),
