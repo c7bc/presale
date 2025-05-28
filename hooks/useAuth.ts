@@ -59,7 +59,7 @@ const globalAuthState = {
 };
 
 // Improved sign message function with better error handling
-const signMessage = async (wallet: WalletContextState): Promise<SignedData | null> => {
+const signMessage = async (wallet: WalletContextState, setConnected: (connected: boolean) => void): Promise<SignedData | null> => {
   if (!wallet.publicKey || !wallet.signMessage) {
     console.error('Wallet not connected or does not support message signing');
     return null;
@@ -83,10 +83,11 @@ const signMessage = async (wallet: WalletContextState): Promise<SignedData | nul
 
     const signature = await wallet.signMessage(encodedMessage);
     console.log('Message signed successfully');
+    setConnected(true);
 
-    setTimeout(() => {
-      window.location.reload(); 
-    }, 2000);
+    // setTimeout(() => {
+    //   window.location.reload(); 
+    // }, 2000);
 
     return {
       publicKey,
@@ -105,6 +106,7 @@ export function useAuth() {
   const [token, setToken] = useState<string | null>(null);
   const [isAuthenticating, setIsAuthenticating] = useState<boolean>(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [connected, setConnected] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [userData, setUserData] = useState<UserData>({
     nft_count: 0,
@@ -180,6 +182,7 @@ export function useAuth() {
     if (isMounted.current) {
       setToken(null);
       setIsAuthenticated(false);
+      setConnected(false);
       setUserData({
         nft_count: 0,
         active_loans: 0,
@@ -259,7 +262,7 @@ export function useAuth() {
         }
 
         // Sign the message
-        const signedData = await signMessage(wallet);
+        const signedData = await signMessage(wallet, setConnected);
         if (!signedData) {
           throw new Error("Failed to sign message");
         }
@@ -386,6 +389,7 @@ export function useAuth() {
 
           setToken(storedToken);
           setIsAuthenticated(true);
+          setConnected(true);
           await fetchUserData(storedToken);
         } else if (storedToken) {
           // Token exists but is expired
@@ -455,6 +459,7 @@ export function useAuth() {
             if (!token || !isAuthenticated) {
                 setToken(storedToken);
                 setIsAuthenticated(true);
+                setConnected(true);
                 lastAuthenticatedWallet.current = currentWalletAddress;
                 // Optionally fetch user data if needed
                 // await fetchUserData(storedToken);
@@ -518,6 +523,7 @@ export function useAuth() {
     clearAuth,
     safeDisconnect,
     isAuthenticated,
+    connected,
     isLoading,
     userData,
     error,

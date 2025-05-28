@@ -58,7 +58,7 @@ const WalletProvider = dynamic(
 
 export default function Home() {
   const { presaleData, isLoading: isLoadingPresaleData, error } = usePresaleData();
-  const { isAuthenticated, token, isAuthenticating } = useAuth();
+  const { connected, token, isAuthenticating } = useAuth();
   const [userTokens, setUserTokens] = useState(0);
   const [userPresaleStats, setUserPresaleStats] = useState<UserPresaleStats | null>(null);
   const [isLoadingUserStats, setIsLoadingUserStats] = useState(false);
@@ -69,7 +69,7 @@ export default function Home() {
   
   // Fetch user presale stats if user is authenticated
   const fetchUserPresaleStats = useCallback(async () => {
-    if (!isAuthenticated || !token) {
+    if (!connected || !token) {
       console.log("User not authenticated or no token available, skipping user stats fetch");
       return null;
     }
@@ -122,12 +122,12 @@ export default function Home() {
       setIsLoadingUserStats(false);
       console.log("User stats fetch completed");
     }
-  }, [isAuthenticated, token]);
+  }, [connected, token]);
   
   // Nova função para atualizar tokens do usuário
   const updateUserTokens = useCallback(async (forceRefresh = false) => {
     // Se não estiver autenticado, não faz sentido buscar
-    if (!isAuthenticated || !token) {
+    if (!connected || !token) {
       console.log("Not authenticated, skipping token update");
       return;
     }
@@ -136,11 +136,11 @@ export default function Home() {
     if (forceRefresh || !userPresaleStats) {
       await fetchUserPresaleStats();
     }
-  }, [isAuthenticated, token, userPresaleStats, fetchUserPresaleStats]);
+  }, [connected, token, userPresaleStats, fetchUserPresaleStats]);
 
   // Função para realizar todas as verificações iniciais juntas
   const performInitialChecks = useCallback(async () => {
-    if (!isAuthenticated || !token || initialChecksDone) {
+    if (!connected || !token || initialChecksDone) {
       return;
     }
     
@@ -164,27 +164,27 @@ export default function Home() {
     } finally {
       setIsLoadingUserStats(false);
     }
-  }, [isAuthenticated, token, initialChecksDone, fetchUserPresaleStats]);
+  }, [connected, token, initialChecksDone, fetchUserPresaleStats]);
 
   // Limpar o estado quando o usuário desconecta
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!connected) {
       setInitialChecksDone(false);
       setUserPresaleStats(null);
     }
-  }, [isAuthenticated]);
+  }, [connected]);
 
   // Trigger para verificações iniciais quando o usuário é autenticado
   useEffect(() => {
     // Verificação principal: quando o usuário está autenticado mas ainda não realizamos as verificações
-    if (isAuthenticated && token && !initialChecksDone) {
+    if (connected && token && !initialChecksDone) {
       console.log("Authentication completed, running initial checks");
       performInitialChecks();
     }
 
     // Verificação de segurança: se o usuário está autenticado mas não conseguimos fazer as verificações
     // após um tempo, marcamos como concluído para evitar loop de loading
-    if (isAuthenticated && !initialChecksDone) {
+    if (connected && !initialChecksDone) {
       const timer = setTimeout(() => {
         console.log("Forcing initialChecksDone after timeout");
         setInitialChecksDone(true);
@@ -192,13 +192,13 @@ export default function Home() {
       
       return () => clearTimeout(timer);
     }
-  }, [isAuthenticated, token, initialChecksDone, performInitialChecks]);
+  }, [connected, token, initialChecksDone, performInitialChecks]);
 
   // Verificação adicional para resolver problemas de estado iniciais
   useEffect(() => {
     // Se o usuário estiver autenticado e não estiver mais carregando, garantimos que as verificações sejam marcadas como concluídas
     // após um breve período para dar tempo aos processos normais de verificação
-    if (isAuthenticated && !isAuthenticating && !isLoadingUserStats && !initialChecksDone) {
+    if (connected && !isAuthenticating && !isLoadingUserStats && !initialChecksDone) {
       const finalSafetyTimer = setTimeout(() => {
         console.log("Final safety timer: forcing initialChecksDone");
         setInitialChecksDone(true);
@@ -206,19 +206,19 @@ export default function Home() {
       
       return () => clearTimeout(finalSafetyTimer);
     }
-  }, [isAuthenticated, isAuthenticating, isLoadingUserStats, initialChecksDone]);
+  }, [connected, isAuthenticating, isLoadingUserStats, initialChecksDone]);
 
   // Fetch user tokens from localStorage on mount
   useEffect(() => {
     // If not authenticated, try to get tokens from localStorage
-    if (!isAuthenticated) {
+    if (!connected) {
       const storedTokens = localStorage.getItem('userTokens');
       if (storedTokens) {
         console.log("Loading tokens from localStorage:", storedTokens);
         setUserTokens(Number(storedTokens));
       }
     }
-  }, [isAuthenticated]);
+  }, [connected]);
 
   // Handle error state (optional)
   if (error) {
@@ -251,22 +251,22 @@ export default function Home() {
           <Header />
           <Hero 
             presaleData={presaleData} 
-            isAuthenticated={isAuthenticated}
+            isAuthenticated={connected}
             userTokens={userTokens}
-            initialChecksDone={initialChecksDone}
+            initialChecksDone={true}
             onPurchaseComplete={updateUserTokens}
           />
           <AboutUs 
             userTokens={userTokens} 
-            isAuthenticated={isAuthenticated} 
+            isAuthenticated={true} 
           />
           <TokenPresale presaleData={presaleData} />
           <StepGuide />
           <TokenCTA 
-            isAuthenticated={isAuthenticated}
+            isAuthenticated={true}
             presaleData={presaleData} 
             onPurchaseComplete={updateUserTokens}
-            initialChecksDone={initialChecksDone}
+            initialChecksDone={true}
           />
           <Tokenomics />
           <VestingInfo />

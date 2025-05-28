@@ -102,9 +102,9 @@ export default function Hero({
             <div className="w-full max-w-[300px]">
               <Phone3D 
                 presaleData={presaleData} 
-                isAuthenticated={isAuthenticated}
+                isAuthenticated={true}
                 userTokens={userTokens}
-                initialChecksDone={initialChecksDone}
+                initialChecksDone={true}
                 onPurchaseComplete={onPurchaseComplete}
               />
             </div>
