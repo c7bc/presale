@@ -258,12 +258,12 @@ export default function Home() {
           />
           <AboutUs 
             userTokens={userTokens} 
-            isAuthenticated={true} 
+            isAuthenticated={connected} 
           />
           <TokenPresale presaleData={presaleData} />
           <StepGuide />
           <TokenCTA 
-            isAuthenticated={true}
+            isAuthenticated={connected}
             presaleData={presaleData} 
             onPurchaseComplete={updateUserTokens}
             initialChecksDone={true}

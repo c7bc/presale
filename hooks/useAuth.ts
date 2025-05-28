@@ -85,9 +85,9 @@ const signMessage = async (wallet: WalletContextState, setConnected: (connected:
     console.log('Message signed successfully');
     setConnected(true);
 
-    // setTimeout(() => {
-    //   window.location.reload(); 
-    // }, 2000);
+    setTimeout(() => {
+      window.location.reload(); 
+    }, 2000);
 
     return {
       publicKey,
